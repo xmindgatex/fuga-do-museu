@@ -22,23 +22,14 @@ Projeto final desenvolvido para a disciplina ministrada pelo Prof. André Luis F
 
 7 Combate
 
-8 Painel do laboratório
+8 Como executar
 
-9 Estrutura do código
-
-10 Determinismo e reprodutibilidade
-
-11 Histórico de desenvolvimento
-
-12 Capturas de tela
-
-13 Como executar
-
-Não há build nem instalação. Basta abrir o `index.html` em qualquer navegador moderno (Chrome, Firefox, Edge, Safari), com dois cliques no arquivo.
+1- Não há build nem instalação. Basta abrir o `index.html` em qualquer navegador moderno (Chrome, Firefox, Edge, Safari), com dois cliques no arquivo.
 Localmente: abra o `index.html` diretamente. A única dependência externa é a fonte Newsreader (Google Fonts); sem internet o jogo usa a fonte serif padrão e continua funcionando.
 GitHub Pages: neste repositório, vá em Settings → Pages → Deploy from a branch, escolha o branch `main` e a pasta `/(root)`. O jogo fica publicado em `https://SEU-USUARIO.github.io/fuga-do-museu/` (troque `SEU-USUARIO` pelo seu usuário do GitHub).
 Servidor estático opcional: se quiser testar com URL, qualquer servidor serve, por exemplo `python -m http.server` na pasta do projeto.
-Como jogar
+
+2- Como jogar
 Objetivo: pegue a relíquia 🏺 e leve até a saída 🚪. A saída só abre com a relíquia na mochila. Sua vida é 5 corações ♥; se chegar a zero, você é capturado. São 10 fases; vença todas para esvaziar o museu.
 Tecla	Ação
 Setas ou WASD	Mover (andar contra um guarda ataca com a katana)
@@ -58,7 +49,8 @@ P	Abrir o inspetor do A* de cada guarda
 Enter ou clique	Próxima fase (após vencer) ou tentar de novo (se capturado)
 Também dá para jogar no celular ou tablet pelos botões na lateral.
 O piso tem tipos de terreno com custo diferente (tapete ▤, piso molhado ≈, areia ∴), sensores 📹 e visitantes 👥 que encarecem cada casa, e vidro quebrado ✦ que faz barulho ao pisar e atrai guardas.
-Fases
+
+3- Fases
 Salão Central
 Galeria das Vitrines
 O Cofre
@@ -70,7 +62,8 @@ Salão dos Ecos
 Cofre Real
 Museu Completo
 As fases 5 a 10 são variações espelhadas das anteriores, geradas em tempo de execução pela função `mir()`, com outros guardas, ferramentas e zonas de terreno.
-Inimigos e inteligência artificial
+
+5-Inimigos e inteligência artificial
 Cada guarda é um agente autônomo com uma máquina de estados finitos de três estados, exibida no painel lateral:
 Patrulha (verde): anda entre os pontos de patrulha.
 Busca (amarelo): investiga o último ponto visto ou um barulho.
@@ -89,7 +82,9 @@ Cão	🐕	Rápido (2 casas por turno na perseguição), fareja o rastro, morde n
 Escuta	👮	Ouve de longe (bônus alto), investiga barulho por 3 turnos
 Capitão	🪖	5 de vida, armadura frontal, lento, golpe quebra defesa
 Câmera	📹	Fixa, alcance 7, dispara alarme; o dardo a desliga por 6 turnos
-Ferramentas
+
+
+6-Ferramentas
 Ferramenta	Efeito
 🪙 Moeda	Barulho que faz guardas investigarem a até 4 casas (mais o bônus de audição de cada tipo)
 🍖 Carne	O cão corre até ela e come por 5 turnos, ignorando o resto
@@ -100,7 +95,9 @@ Ferramenta	Efeito
 💥 Granada de luz	Atordoa guardas a até 2 casas (1 a 6 turnos conforme o tipo)
 🪤 Armadilha	Quem pisa perde 2 de vida e fica preso por 3 turnos (1 no Capitão)
 🌟 Shuriken	Voa em linha reta até 6 casas; 2 de dano (1 se o guarda já persegue ou está atordoado)
-Combate
+
+
+7-Combate
 Andar contra um guarda ataca com a katana: 2 de dano de frente, 3 pelas costas, 4 se o guarda não reconheceu você ou está dormindo (golpe furtivo), 1 de dano na frente do Capitão (armadura) e crítico com 25% de chance, que causa +1 de dano e atordoa.
 Um guarda adjacente em perseguição prepara o golpe (⚔️), que cai no turno seguinte: saia da frente, ataque primeiro ou use X para defender e contra-atacar. O golpe rápido do cão não avisa, e o golpe do Capitão quebra a defesa.
 F (empurrão): joga o guarda vizinho 2 casas na direção escolhida (1 casa se ele tiver resistência); se bater na parede, ele sofre 1 de dano. O trajeto do empurrão pode acionar óleo, armadilha e vidro.
@@ -125,3 +122,7 @@ Determinismo e reprodutibilidade
 Cada partida sorteia uma semente para o gerador congruencial linear, exibida no HUD como `semente`. Anote a semente para se referir a uma partida específica; fixando a constante `SEED` no código, todas as partidas ficam determinísticas (mesma semente, mesmo comportamento aleatório).
 Histórico de desenvolvimento
 O repositório foi versionado em commits temáticos, na ordem em que o jogo foi construído: estrutura HTML/CSS e layout, mapas das fases, tipos de guardas e ferramentas, fases espelhadas, visão e A*, IA dos guardas, mecânicas do jogador e, por fim, renderização, HUD e controles. O histórico completo está na página de commits (troque `SEU-USUARIO` pelo seu usuário).
+
+8- Como executar 
+
+basta colocar o HTML em algum arquivo e executar pelo navegador
