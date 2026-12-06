@@ -258,6 +258,118 @@ function init(i=0){
 }
 
 // Desenho
+
+// Máquina de estados de cada guarda: 0 patrulha, 1 perseguição, 2 busca
+function think(g){
+ const P=S.p,sees=los(g.g,TY[g.t].sight).some(t=>eq(t,P));
+ if(sees){g.st=1;g.seen=[...P]}               // avistou: persegue e guarda onde viu
+ else if(g.st==1)g.st=2;                       // perdeu de vista: busca
+ else if(g.st==2&&eq(g.g,g.seen))g.st=0;       // chegou lá sem achar: volta a patrulhar
+ if(g.st==0&&eq(g.g,g.pt[g.pi]))g.pi=1-g.pi;   // chegou ao ponto: vai ao outro
+ g.tgt=g.st==1?P:g.st==2?g.seen:g.pt[g.pi];
+ plan(g);const s=ST[AI]||(ST[AI]={e:0,m:0,n:0});s.e+=g.res.ex.length;s.m+=g.res.ms;s.n++;
+}
+// Custo de entrar numa casa: (terreno + 0,5 · sensores) × (1 + 0,5 · visitantes). CO é o modelo dos guardas e FULL é o custo real (C3)
+function buildCost(){CO=[];FULL=[];for(let k=0;k<W*H;k++){const[a,b,d]=LAY[k]||[0,0,0];FULL[k]=(TER[a]+.5*b)*(1+.5*d);CO[k]=(TER[CM>0?a:0]+(CM>1?.5*b:0))*(1+(CM>2?.5*d:0))}}
+function plan(g){const r=astar(g.g,g.tgt);g.path=[...r.path];g.ex=r.ex;g.res=r;IT=1e9;g.real=r.path.slice(1).reduce((s,[a,b])=>s+FULL[a*W+b],0)}
+// OPEN e CLOSED após i iterações do A* (como nas figuras do relatório da Aula 26)
+function snap(l,i){const cl=new Set(),op=new Map();for(let j=0;j<i;j++){const e=l[j];cl.add(e.n[0]*W+e.n[1]);e.ch.forEach(([r,c,g,f])=>op.set(r*W+c,[g,f]))}cl.forEach(k=>op.delete(k));return{cl,op}}
+const dot=(k,f)=>{x.fillStyle=f;x.beginPath();x.arc((k%W)*T+T/2,(k/W|0)*T+T/2,T*.2,0,7);x.fill()};
+// Piso (tinta e símbolo), sensores 📹, visitantes 👥 e mapa de custos (tecla H)
+function terr(){
+ LAY.forEach(([a,b,d],k)=>{const r=k/W|0,c=k%W;
+  if(a){cell(r,c,['','rgba(150,60,70,.38)','rgba(60,140,220,.42)','rgba(222,190,90,.6)'][a]);x.fillStyle='#0009';em(' ▤≈∴'[a],r,c,16,0,12)}
+  if(b)em('📹',r,c,13,-14,-14);if(d)em('👥',r,c,13,14,-14)});
+ if(heat)for(let r=0;r<H;r++)for(let c=0;c<W;c++){const v=CO[r*W+c];if(wall(r,c)||v<=1)continue;
+  x.globalAlpha=Math.min(.7,(v-1)/8);cell(r,c,'#e5484d');x.globalAlpha=1;
+  x.fillStyle='#111';x.font='600 12px '+FF;x.fillText(+v.toFixed(1),c*T+T/2,r*T+T-9)}
+}
+// GPS do ladrão (tecla U) e inspetor do A* (tecla P)
+function over(){
+ if(gps){ // custo = (terreno + 0,5 · guardas que veem a casa) × (1 + 0,5 · ruído do vidro), recalculado a cada turno
+  const v=[],co=[];S.G.forEach(g=>los(g.g,TY[g.t].sight).forEach(([r,c])=>v[r*W+c]=(v[r*W+c]||0)+1));
+  for(let k=0;k<W*H;k++)co[k]=(TER[(LAY[k]||[0])[0]]+.5*(v[k]||0))*(1+(GL.has(k)?1.5:0));
+  GP=astar(S.p,S.has?EXIT:RELIC,ALG[0],co);
+  x.setLineDash([8,6]);x.lineWidth=5;x.strokeStyle='#14a05a';x.beginPath();
+  GP.path.forEach(([r,c],i)=>x[i?'lineTo':'moveTo'](c*T+T/2,r*T+T/2));x.stroke();x.setLineDash([]);
+ }
+ const g=S.G[IG-1];if(!g)return;
+ const l=g.res.lg;IT=Math.max(1,Math.min(IT,l.length));
+ const{cl,op}=snap(l,IT),e=l[IT-1];
+ cl.forEach(k=>dot(k,'#e5484d')); // nós fechados
+ op.forEach(([,f],k)=>{dot(k,'#8a8fa0');x.fillStyle='#111';x.font='600 11px '+FF;x.fillText(+f.toFixed(1),(k%W)*T+T/2+14,(k/W|0)*T+T/2-14)}); // abertos, com f
+ x.strokeStyle='#111';x.lineWidth=3;x.beginPath();x.arc(e.n[1]*T+T/2,e.n[0]*T+T/2,T*.3,0,7);x.stroke(); // nó removido de OPEN
+ if(IT==l.length){x.strokeStyle='#1d7fe0';x.lineWidth=5;x.beginPath();g.res.path.forEach(([r,c],i)=>x[i?'lineTo':'moveTo'](c*T+T/2,r*T+T/2));x.stroke()}
+}
+// Painel do laboratório: algoritmo, modelo de custo, métricas por guarda e inspetor
+function lab(){
+ const g=S.G[IG-1],A=ALG[AI],f=v=>v.toFixed(1);
+ let h=`<b>Algoritmo dos guardas:</b> ${A.n} (<kbd>G</kbd> troca)<br><b>Modelo de custo:</b> ${MODEL[CM]} (<kbd>M</kbd> troca)<small>Custo de entrar numa casa: (terreno + 0,5 · sensores) × (1 + 0,5 · visitantes). Piso: ▤ tapete 2, ≈ molhado 3,5, ∴ areia 5. 📹 sensores e 👥 visitantes encarecem a casa. <kbd>H</kbd> mostra os custos, <kbd>U</kbd> liga o GPS do ladrão, <kbd>P</kbd> abre o inspetor do A* de cada guarda.</small>`;
+ h+=S.G.map(q=>`<small>${TY[q.t].e} ${q.res.path.length-1} passos, custo ${f(q.res.cost)}, custo real ${f(q.real)}, ${q.res.ex.length} nós, ${q.res.ms.toFixed(2)} ms</small>`).join('');
+ h+='<small>'+Object.keys(ST).map(i=>`${ALG[i].n}: ${(ST[i].e/ST[i].n).toFixed(1)} nós e ${(ST[i].m/ST[i].n).toFixed(2)} ms por decisão`).join('<br>')+'</small>';
+ if(gps&&GP)h+=`<small>GPS: ${GP.path.length-1} passos, custo ${f(GP.cost)}. Ele não prevê o movimento dos guardas.</small>`;
+ if(g){const l=g.res.lg,e=l[IT-1],{cl,op}=snap(l,IT),o=[...op].sort((a,b)=>a[1][1]-b[1][1]).slice(0,5);
+  h+=`<hr><b>Inspetor do A*: ${TY[g.t].nome}</b><br>Iteração ${IT} de ${l.length}: removido (${e.n}) com f = ${f(e.g)} + ${f(e.h)} = ${f(e.g+e.h)}<small>OPEN, menor f primeiro: ${o.map(([k,[,ff]])=>`(${k/W|0},${k%W}) f=${f(ff)}`).join(', ')||'vazia'}<br>OPEN tem ${op.size} nós e CLOSED tem ${cl.size}.</small>`}
+ $('lab').innerHTML=h;
+ const s=$('it');s.hidden=!g;if(g){s.max=g.res.lg.length;s.value=IT}
+}
+function guardTurn(g){
+ if(S.over)return;
+ think(g);
+ for(let i=g.st==1?TY[g.t].spd:1;i>0&&g.path.length>1;i--){g.g=g.path[1];g.path.shift()}
+ if(Math.abs(g.g[0]-S.p[0])+Math.abs(g.g[1]-S.p[1])<2)S.over=-1; // casa vizinha: capturado
+}
+
+// Barulho: guardas que não perseguem e estão perto (distância do caminho A*) vão investigar
+function noise(pos,n){
+ S.ping=pos;
+ for(const g of S.G)if(g.st!=1&&astar(g.g,pos,ALG[2]).path.length-1<=n+TY[g.t].hear){g.st=2;g.seen=[...pos]}
+}
+
+// Turnos
+function step(msg,pos,n){
+ if(S.over)return;
+ S.turn++;S.aim=false;S.ping=null;S.msg=msg||'';
+ if(pos)noise(pos,n);
+ if(!S.has&&eq(S.p,RELIC)){S.has=true;S.msg='Relíquia roubada! Corra para a saída 🚪.'}
+ if(eq(S.p,EXIT)){if(S.has){S.over=1;return draw()}S.msg='A saída só abre com a relíquia.'}
+ S.G.forEach(guardTurn);draw();
+}
+function go(m){
+ if(S.over)return;
+ const[dr,dc]=D[m];let r=S.p[0],c=S.p[1];
+ if(S.aim){ // moeda: cai até 4 casas na direção escolhida e faz barulho
+  let k=0;while(k<4&&!wall(r+dr,c+dc)){r+=dr;c+=dc;k++}
+  if(!k)return;
+  S.coins--;return step('Moeda lançada! 🪙',[r,c],4);
+ }
+ r+=dr;c+=dc;
+ if(wall(r,c))return;
+ S.p=[r,c];
+ GL.has(r*W+c)?step('Cacos de vidro! Barulho! 🔊',[r,c],6):step();
+}
+function act(k){
+ if(k=='v'){dbg=!dbg;draw()}
+ else if(k=='r')init(S.lv);
+ else if(k=='n'){if(S.over>0)init((S.lv+1)%LV.length)}
+ else if(k=='e'){if(!S.over){S.msg=S.coins?'':'Sem moedas.';if(S.coins)S.aim=!S.aim;draw()}}
+ else if(k=='g'){AI=(AI+1)%ALG.length;S.G.forEach(plan);draw()}
+ else if(k=='m'){CM=(CM+1)%4;buildCost();S.G.forEach(plan);draw()}
+ else if(k=='h'){heat=!heat;draw()}
+ else if(k=='u'){gps=!gps;draw()}
+ else if(k=='p'){IG=(IG+1)%(S.G.length+1);IT=1e9;draw()}
+ else if(LV[k-1])init(k-1);
+ else step();
+}
+function init(i=0){
+ const L=LV[i];MAP=L.m;GL=new Set();IG=0;LAY=[];(L.z||[]).forEach(([r,c,a,b,d])=>LAY[r*W+c]=[a,b,d]);buildCost();
+ MAP.forEach((s,r)=>[...s].forEach((ch,c)=>{if(ch=='P')START=[r,c];if(ch=='R')RELIC=[r,c];if(ch=='E')EXIT=[r,c];if(ch=='g')GL.add(r*W+c)}));
+ S={lv:i,p:[...START],has:false,turn:0,over:0,msg:'',coins:L.c,aim:false,ping:null,
+  G:L.g.map(([t,a,b])=>({t,g:[...a],pt:[a,b],st:0,pi:1,seen:null,tgt:b,path:[],ex:[]}))};
+ S.G.forEach(g=>think(g));draw();
+}
+
+// Desenho
 const cell=(r,c,f)=>{x.fillStyle=f;x.fillRect(c*T,r*T,T,T)};
 const em=(ch,r,c,s=30,dx=0,dy=0)=>{x.font=s+'px serif';x.fillText(ch,c*T+T/2+dx,r*T+T/2+dy)};
 const tn=g=>g.st==1?'jogador':g.st==2?'último ponto visto ou barulho':'ponto de patrulha '+'AB'[g.pi];
