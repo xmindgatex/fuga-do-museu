@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fuga do Museu</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;600&display=swap">
+<style>
+:root{--bg:#e9ebef;--fg:#1c1d26;--card:#fbfbfd;--mut:#5d6272;--ln:#cbcfd8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101218;--fg:#e8e9ee;--card:#1a1d26;--mut:#9a9fb0;--ln:#2f3342}}
+:root[data-theme="dark"]{--bg:#101218;--fg:#e8e9ee;--card:#1a1d26;--mut:#9a9fb0;--ln:#2f3342}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 Newsreader,Georgia,serif}
+main{max-width:1080px;margin:0 auto;padding:18px}
+h1{margin:0;font-size:32px;font-weight:600;letter-spacing:-.01em}
+.sub{margin:2px 0 16px;color:var(--mut)}
+.wrap{display:grid;grid-template-columns:minmax(0,660px) 1fr;gap:18px;align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}}
+canvas{width:100%;height:auto;display:block;border:1px solid var(--ln);border-radius:4px;background:#2b2940;cursor:pointer}
+aside{display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:4px}
+.card>div{padding:12px 16px}
+.card>div+div{border-top:1px solid var(--ln)}
+small{display:block;margin-top:8px;color:var(--mut);font-size:14px;line-height:1.45}
+.gd{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:2px 0}
+.gd i{width:11px;height:11px;border-radius:50%}
+.gd small{flex-basis:100%;margin:0 0 4px 17px}
+kbd{border:1px solid var(--ln);border-radius:3px;padding:0 5px;font:13px ui-monospace,monospace}
+hr{border:0;border-top:1px solid var(--ln);margin:10px 0}
+.pad{display:grid;grid-template-columns:repeat(3,58px);gap:6px;justify-content:center}
+.pad button{height:48px;font:20px Newsreader,Georgia,serif;border:1px solid var(--ln);border-radius:4px;background:var(--card);color:var(--fg);cursor:pointer}
+.pad button:active{transform:scale(.95)}
+.pad button:focus-visible{outline:2px solid #1d7fe0;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>Fuga do Museu</h1>
+<p class="sub">Roube a relíquia e chegue à saída. Cada guarda decide com uma máquina de estados e caminha com A*.</p>
+<div class="wrap">
+<canvas id="cv"></canvas>
+<aside>
+<div class="card">
+<div id="hud"></div>
+<div id="ai"></div>
+<div><div id="lab"></div><input id="it" type="range" min="1" value="1" hidden style="width:100%" aria-label="Iteração do A*"></div>
+<div><small style="margin:0">💂 Vigia enxerga longe e ouve pouco. 🐕 Cão enxerga a 4 casas, mas corre 2 casas por turno ao perseguir. 👮 Escuta enxerga a 3 casas, mas ouve vidro e moedas de longe.</small></div>
+</div>
+<div class="pad">
+<button data-k="v" title="Ver a IA (V)" aria-label="Ver a IA">👁</button><button data-m="0" aria-label="Cima">↑</button><button data-k="r" title="Reiniciar (R)" aria-label="Reiniciar">↺</button>
+<button data-m="2" aria-label="Esquerda">←</button><button data-k=" " title="Esperar (Espaço)" aria-label="Esperar">⏸</button><button data-m="3" aria-label="Direita">→</button>
+<button data-k="e" title="Lançar moeda (E)" aria-label="Lançar moeda">🪙</button><button data-m="1" aria-label="Baixo">↓</button><i></i>
+</div>
+<div class='pad'>
+<button data-k='g' title='Trocar algoritmo (G)' aria-label='Trocar algoritmo'>⚙</button><button data-k='m' title='Trocar modelo de custo (M)' aria-label='Trocar modelo de custo'>₢</button><button data-k='h' title='Mapa de custos (H)' aria-label='Mapa de custos'>🌡</button>
+<button data-k='u' title='GPS do ladrão (U)' aria-label='GPS do ladrão'>🧭</button><button data-k='p' title='Inspetor do A* (P)' aria-label='Inspetor do A*'>🔍</button><i></i>
+</div>
+</aside>
+</div>
+</main>
+<script>
+const W=15,H=11,T=44;
+// Mapas (linha, coluna): # parede, g vidro quebrado, P início, R relíquia, E saída
+// Guardas: [tipo, ponto de patrulha A, ponto B]. c = moedas do nível
+const LV=[
+{n:'Salão Central',c:2,z:[[3,6,2,0,0],[6,6,2,0,0],[7,4,1,0,0],[7,5,1,0,0],[3,9,0,1,1],[3,10,0,1,1]],g:[['V',[3,5],[7,9]]],m:[
+"###############",
+"#.............#",
+"#.###.###g###.#",
+"#.#....#....#.#",
+"#.#.##...##.#.#",
+"#....#.R.#....#",
+"#.#.##...##.#.#",
+"#.#....#....#.#",
+"#.###g###.###.#",
+"#P...........E#",
+"###############"]},
+{n:'Galeria das Vitrines',c:3,z:[[5,5,1,0,0],[5,6,1,0,0],[5,9,2,0,0],[7,6,1,1,0],[8,6,1,1,0],[9,7,2,0,1]],g:[['V',[5,3],[5,11]],['C',[7,5],[9,9]]],m:[
+"###############",
+"#...#..R..#...#",
+"#...g..g..#...#",
+"#...#.........#",
+"##.####g####.##",
+"#.............#",
+"###.###.###g###",
+"#...#.........#",
+"#...#.....#...#",
+"#P........#..E#",
+"###############"]},
+{n:'O Cofre',c:3,z:[[1,5,1,0,0],[1,6,1,0,0],[3,6,2,0,1],[3,7,2,0,1],[7,7,1,1,0],[9,8,3,0,0]],g:[['V',[3,3],[7,11]],['C',[1,9],[9,5]],['E',[7,5],[7,9]]],m:[
+"###############",
+"#P............#",
+"#.#g#########.#",
+"#.#.........#.#",
+"#.#.####.##.#.#",
+"#.#.#..R..#.#.#",
+"#.#.##g####.#.#",
+"#.#.........#.#",
+"#.#########.#.#",
+"#............E#",
+"###############"]},
+// Laboratório: camadas de custo fortes (areia, piso molhado, tapete, sensores e visitantes) e pilares como os buracos do Lago Congelado
+{n:'Lago Congelado',c:3,z:[[4,3,3,0,0],[4,4,3,0,0],[5,3,3,0,0],[5,4,3,0,0],[5,5,3,0,0],[6,4,3,0,0],[6,5,3,0,0],[6,6,3,0,0],[3,9,2,0,0],[3,10,2,0,0],[3,11,2,0,0],[4,10,2,0,0],[4,11,2,0,0],[7,10,1,0,0],[7,11,1,0,0],[7,12,1,0,0],[8,8,1,0,0],[8,9,1,0,0],[8,10,1,0,0],[2,6,0,2,0],[2,7,0,2,0],[2,8,0,2,0],[3,5,0,1,0],[5,10,0,0,2],[5,11,0,0,3],[9,6,0,0,2],[9,7,0,0,3],[9,8,0,0,2]],g:[['V',[3,2],[7,12]],['C',[9,12],[1,6]]],m:[
+'###############',
+'#P............#',
+'#...#.....#...#',
+'#......#......#',
+'#.#..#...#..#.#',
+'#......Rg.....#',
+'#..#...#...#..#',
+'#....#...#....#',
+'#.#....#....#.#',
+'#............E#',
+'###############']}];
+// Tipos de guarda: sight = alcance da visão, hear = bônus de audição, spd = casas por turno na perseguição
+const TY={V:{nome:'Vigia',e:'💂',sight:99,hear:0,spd:1,c:'#1d7fe0'},C:{nome:'Cão',e:'🐕',sight:4,hear:2,spd:2,c:'#d9622b'},E:{nome:'Escuta',e:'👮',sight:3,hear:5,spd:1,c:'#8b5cf6'}};
+const NAMES=['Patrulha','Perseguição','Busca'],COL=['#2f9e6e','#e5484d','#e8a317'];
+const D=[[-1,0],[1,0],[0,-1],[0,1]],FF='Newsreader,Georgia,serif';
+// Algoritmos do relatório da Aula 27: w = peso da heurística, k = considera o custo do piso
+const ALG=[{n:'A* (Manhattan)',w:1,k:1},{n:'Dijkstra (h=0)',w:0,k:1},{n:'BFS (sem custos)',w:0,k:0},{n:'A* ponderado 2h',w:2,k:1},{n:'A* ponderado 3h',w:3,k:1}];
+const MODEL=['C0 uniforme','C1 terreno','C2 terreno + sensores','C3 completo'],TER=[1,2,3.5,5]; // mármore, tapete, piso molhado, areia
+const $=id=>document.getElementById(id),cv=$('cv'),x=cv.getContext('2d');
+cv.width=W*T*2;cv.height=H*T*2;x.scale(2,2);x.textAlign='center';x.textBaseline='middle';
+let S,dbg=false,MAP,GL,START,RELIC,EXIT,LAY,CO,FULL,GP,AI=0,CM=3,heat=false,gps=false,IG=0,IT=1e9,ST={};
+const wall=(r,c)=>MAP[r][c]=='#',eq=(a,b)=>a[0]==b[0]&&a[1]==b[1];
+
+// Visão: 4 direções em linha reta, até a primeira parede ou o alcance n
+function los(g,n){const v=[g];for(const[a,b]of D){let r=g[0]+a,c=g[1]+b;for(let i=0;i<n&&!wall(r,c);i++){v.push([r,c]);r+=a;c+=b}}return v}
+
+// A*: f = g (custo real) + h (distância de Manhattan)
+function astar(a,b,al=ALG[AI],co=CO){
+ const t0=performance.now(),h=(r,c)=>al.w*(Math.abs(r-b[0])+Math.abs(c-b[1])),best={},done=new Set(),ex=[],lg=[];
+ const open=[{r:a[0],c:a[1],g:0,f:h(a[0],a[1]),p:null}];
+ while(open.length){
+  open.sort((m,n)=>m.f-n.f||n.g-m.g);
+  const n=open.shift(),k=n.r*W+n.c;
+  if(done.has(k))continue;
+  done.add(k);ex.push([n.r,n.c]);const it={n:[n.r,n.c],g:n.g,h:h(n.r,n.c),ch:[]};lg.push(it);
+  if(n.r==b[0]&&n.c==b[1]){const path=[];for(let q=n;q;q=q.p)path.unshift([q.r,q.c]);return{path,ex,lg,cost:n.g,ms:performance.now()-t0}}
+  for(const[dr,dc]of D){
+   const r=n.r+dr,c=n.c+dc;if(wall(r,c))continue;
+   const g=n.g+(al.k?co[r*W+c]:1),kk=r*W+c;
+   if(g<(best[kk]??1e9)){best[kk]=g;open.push({r,c,g,f:g+h(r,c),p:n});it.ch.push([r,c,g,g+h(r,c)])}
+  }
+ }
+ return{path:[a],ex,lg,cost:0,ms:0}
+}
+
+// Máquina de estados de cada guarda: 0 patrulha, 1 perseguição, 2 busca
+function think(g){
+ const P=S.p,sees=los(g.g,TY[g.t].sight).some(t=>eq(t,P));
+ if(sees){g.st=1;g.seen=[...P]}               // avistou: persegue e guarda onde viu
+ else if(g.st==1)g.st=2;                       // perdeu de vista: busca
+ else if(g.st==2&&eq(g.g,g.seen))g.st=0;       // chegou lá sem achar: volta a patrulhar
+ if(g.st==0&&eq(g.g,g.pt[g.pi]))g.pi=1-g.pi;   // chegou ao ponto: vai ao outro
+ g.tgt=g.st==1?P:g.st==2?g.seen:g.pt[g.pi];
+ plan(g);const s=ST[AI]||(ST[AI]={e:0,m:0,n:0});s.e+=g.res.ex.length;s.m+=g.res.ms;s.n++;
+}
+// Custo de entrar numa casa: (terreno + 0,5 · sensores) × (1 + 0,5 · visitantes). CO é o modelo dos guardas e FULL é o custo real (C3)
+function buildCost(){CO=[];FULL=[];for(let k=0;k<W*H;k++){const[a,b,d]=LAY[k]||[0,0,0];FULL[k]=(TER[a]+.5*b)*(1+.5*d);CO[k]=(TER[CM>0?a:0]+(CM>1?.5*b:0))*(1+(CM>2?.5*d:0))}}
+function plan(g){const r=astar(g.g,g.tgt);g.path=[...r.path];g.ex=r.ex;g.res=r;IT=1e9;g.real=r.path.slice(1).reduce((s,[a,b])=>s+FULL[a*W+b],0)}
+// OPEN e CLOSED após i iterações do A* (como nas figuras do relatório da Aula 26)
+function snap(l,i){const cl=new Set(),op=new Map();for(let j=0;j<i;j++){const e=l[j];cl.add(e.n[0]*W+e.n[1]);e.ch.forEach(([r,c,g,f])=>op.set(r*W+c,[g,f]))}cl.forEach(k=>op.delete(k));return{cl,op}}
+const dot=(k,f)=>{x.fillStyle=f;x.beginPath();x.arc((k%W)*T+T/2,(k/W|0)*T+T/2,T*.2,0,7);x.fill()};
+// Piso (tinta e símbolo), sensores 📹, visitantes 👥 e mapa de custos (tecla H)
+function terr(){
+ LAY.forEach(([a,b,d],k)=>{const r=k/W|0,c=k%W;
+  if(a){cell(r,c,['','rgba(150,60,70,.38)','rgba(60,140,220,.42)','rgba(222,190,90,.6)'][a]);x.fillStyle='#0009';em(' ▤≈∴'[a],r,c,16,0,12)}
+  if(b)em('📹',r,c,13,-14,-14);if(d)em('👥',r,c,13,14,-14)});
+ if(heat)for(let r=0;r<H;r++)for(let c=0;c<W;c++){const v=CO[r*W+c];if(wall(r,c)||v<=1)continue;
+  x.globalAlpha=Math.min(.7,(v-1)/8);cell(r,c,'#e5484d');x.globalAlpha=1;
+  x.fillStyle='#111';x.font='600 12px '+FF;x.fillText(+v.toFixed(1),c*T+T/2,r*T+T-9)}
+}
+// GPS do ladrão (tecla U) e inspetor do A* (tecla P)
+function over(){
+ if(gps){ // custo = (terreno + 0,5 · guardas que veem a casa) × (1 + 0,5 · ruído do vidro), recalculado a cada turno
+  const v=[],co=[];S.G.forEach(g=>los(g.g,TY[g.t].sight).forEach(([r,c])=>v[r*W+c]=(v[r*W+c]||0)+1));
+  for(let k=0;k<W*H;k++)co[k]=(TER[(LAY[k]||[0])[0]]+.5*(v[k]||0))*(1+(GL.has(k)?1.5:0));
+  GP=astar(S.p,S.has?EXIT:RELIC,ALG[0],co);
+  x.setLineDash([8,6]);x.lineWidth=5;x.strokeStyle='#14a05a';x.beginPath();
+  GP.path.forEach(([r,c],i)=>x[i?'lineTo':'moveTo'](c*T+T/2,r*T+T/2));x.stroke();x.setLineDash([]);
+ }
+ const g=S.G[IG-1];if(!g)return;
+ const l=g.res.lg;IT=Math.max(1,Math.min(IT,l.length));
+ const{cl,op}=snap(l,IT),e=l[IT-1];
+ cl.forEach(k=>dot(k,'#e5484d')); // nós fechados
+ op.forEach(([,f],k)=>{dot(k,'#8a8fa0');x.fillStyle='#111';x.font='600 11px '+FF;x.fillText(+f.toFixed(1),(k%W)*T+T/2+14,(k/W|0)*T+T/2-14)}); // abertos, com f
+ x.strokeStyle='#111';x.lineWidth=3;x.beginPath();x.arc(e.n[1]*T+T/2,e.n[0]*T+T/2,T*.3,0,7);x.stroke(); // nó removido de OPEN
+ if(IT==l.length){x.strokeStyle='#1d7fe0';x.lineWidth=5;x.beginPath();g.res.path.forEach(([r,c],i)=>x[i?'lineTo':'moveTo'](c*T+T/2,r*T+T/2));x.stroke()}
+}
+// Painel do laboratório: algoritmo, modelo de custo, métricas por guarda e inspetor
+function lab(){
+ const g=S.G[IG-1],A=ALG[AI],f=v=>v.toFixed(1);
+ let h=`<b>Algoritmo dos guardas:</b> ${A.n} (<kbd>G</kbd> troca)<br><b>Modelo de custo:</b> ${MODEL[CM]} (<kbd>M</kbd> troca)<small>Custo de entrar numa casa: (terreno + 0,5 · sensores) × (1 + 0,5 · visitantes). Piso: ▤ tapete 2, ≈ molhado 3,5, ∴ areia 5. 📹 sensores e 👥 visitantes encarecem a casa. <kbd>H</kbd> mostra os custos, <kbd>U</kbd> liga o GPS do ladrão, <kbd>P</kbd> abre o inspetor do A* de cada guarda.</small>`;
+ h+=S.G.map(q=>`<small>${TY[q.t].e} ${q.res.path.length-1} passos, custo ${f(q.res.cost)}, custo real ${f(q.real)}, ${q.res.ex.length} nós, ${q.res.ms.toFixed(2)} ms</small>`).join('');
+ h+='<small>'+Object.keys(ST).map(i=>`${ALG[i].n}: ${(ST[i].e/ST[i].n).toFixed(1)} nós e ${(ST[i].m/ST[i].n).toFixed(2)} ms por decisão`).join('<br>')+'</small>';
+ if(gps&&GP)h+=`<small>GPS: ${GP.path.length-1} passos, custo ${f(GP.cost)}. Ele não prevê o movimento dos guardas.</small>`;
+ if(g){const l=g.res.lg,e=l[IT-1],{cl,op}=snap(l,IT),o=[...op].sort((a,b)=>a[1][1]-b[1][1]).slice(0,5);
+  h+=`<hr><b>Inspetor do A*: ${TY[g.t].nome}</b><br>Iteração ${IT} de ${l.length}: removido (${e.n}) com f = ${f(e.g)} + ${f(e.h)} = ${f(e.g+e.h)}<small>OPEN, menor f primeiro: ${o.map(([k,[,ff]])=>`(${k/W|0},${k%W}) f=${f(ff)}`).join(', ')||'vazia'}<br>OPEN tem ${op.size} nós e CLOSED tem ${cl.size}.</small>`}
+ $('lab').innerHTML=h;
+ const s=$('it');s.hidden=!g;if(g){s.max=g.res.lg.length;s.value=IT}
+}
+function guardTurn(g){
+ if(S.over)return;
+ think(g);
+ for(let i=g.st==1?TY[g.t].spd:1;i>0&&g.path.length>1;i--){g.g=g.path[1];g.path.shift()}
+ if(Math.abs(g.g[0]-S.p[0])+Math.abs(g.g[1]-S.p[1])<2)S.over=-1; // casa vizinha: capturado
+}
+
+// Barulho: guardas que não perseguem e estão perto (distância do caminho A*) vão investigar
+function noise(pos,n){
+ S.ping=pos;
+ for(const g of S.G)if(g.st!=1&&astar(g.g,pos,ALG[2]).path.length-1<=n+TY[g.t].hear){g.st=2;g.seen=[...pos]}
+}
+
+// Turnos
+function step(msg,pos,n){
+ if(S.over)return;
+ S.turn++;S.aim=false;S.ping=null;S.msg=msg||'';
+ if(pos)noise(pos,n);
+ if(!S.has&&eq(S.p,RELIC)){S.has=true;S.msg='Relíquia roubada! Corra para a saída 🚪.'}
+ if(eq(S.p,EXIT)){if(S.has){S.over=1;return draw()}S.msg='A saída só abre com a relíquia.'}
+ S.G.forEach(guardTurn);draw();
+}
+function go(m){
+ if(S.over)return;
+ const[dr,dc]=D[m];let r=S.p[0],c=S.p[1];
+ if(S.aim){ // moeda: cai até 4 casas na direção escolhida e faz barulho
+  let k=0;while(k<4&&!wall(r+dr,c+dc)){r+=dr;c+=dc;k++}
+  if(!k)return;
+  S.coins--;return step('Moeda lançada! 🪙',[r,c],4);
+ }
+ r+=dr;c+=dc;
+ if(wall(r,c))return;
+ S.p=[r,c];
+ GL.has(r*W+c)?step('Cacos de vidro! Barulho! 🔊',[r,c],6):step();
+}
+function act(k){
+ if(k=='v'){dbg=!dbg;draw()}
+ else if(k=='r')init(S.lv);
+ else if(k=='n'){if(S.over>0)init((S.lv+1)%LV.length)}
+ else if(k=='e'){if(!S.over){S.msg=S.coins?'':'Sem moedas.';if(S.coins)S.aim=!S.aim;draw()}}
+ else if(k=='g'){AI=(AI+1)%ALG.length;S.G.forEach(plan);draw()}
+ else if(k=='m'){CM=(CM+1)%4;buildCost();S.G.forEach(plan);draw()}
+ else if(k=='h'){heat=!heat;draw()}
+ else if(k=='u'){gps=!gps;draw()}
+ else if(k=='p'){IG=(IG+1)%(S.G.length+1);IT=1e9;draw()}
+ else if(LV[k-1])init(k-1);
+ else step();
+}
+function init(i=0){
+ const L=LV[i];MAP=L.m;GL=new Set();IG=0;LAY=[];(L.z||[]).forEach(([r,c,a,b,d])=>LAY[r*W+c]=[a,b,d]);buildCost();
+ MAP.forEach((s,r)=>[...s].forEach((ch,c)=>{if(ch=='P')START=[r,c];if(ch=='R')RELIC=[r,c];if(ch=='E')EXIT=[r,c];if(ch=='g')GL.add(r*W+c)}));
+ S={lv:i,p:[...START],has:false,turn:0,over:0,msg:'',coins:L.c,aim:false,ping:null,
+  G:L.g.map(([t,a,b])=>({t,g:[...a],pt:[a,b],st:0,pi:1,seen:null,tgt:b,path:[],ex:[]}))};
+ S.G.forEach(g=>think(g));draw();
+}
+
+// Desenho
+const cell=(r,c,f)=>{x.fillStyle=f;x.fillRect(c*T,r*T,T,T)};
+const em=(ch,r,c,s=30,dx=0,dy=0)=>{x.font=s+'px serif';x.fillText(ch,c*T+T/2+dx,r*T+T/2+dy)};
+const tn=g=>g.st==1?'jogador':g.st==2?'último ponto visto ou barulho':'ponto de patrulha '+'AB'[g.pi];
+function draw(){
+ for(let r=0;r<H;r++)for(let c=0;c<W;c++){
+  if(wall(r,c)){cell(r,c,'#2b2940');x.fillStyle='#383554';x.fillRect(c*T+3,r*T+3,T-6,T-6)}
+  else cell(r,c,(r+c)%2?'#cdd3da':'#c4cbd3');
+ }
+ cell(EXIT[0],EXIT[1],'#a9d8bd');terr();
+ GL.forEach(k=>{const r=k/W|0,c=k%W;cell(r,c,'rgba(110,190,240,.4)');x.fillStyle='#2f8fd0';em('✦',r,c,22,-9,-6);em('✧',r,c,18,9,8)});
+ S.G.forEach(g=>los(g.g,TY[g.t].sight).forEach(([r,c])=>cell(r,c,'rgba(229,72,77,.26)'))); // zona vista
+ if(dbg)S.G.forEach(g=>{const k=TY[g.t].c;
+  x.globalAlpha=.16;g.ex.forEach(([r,c])=>cell(r,c,k));x.globalAlpha=1;           // nós explorados pelo A*
+  x.lineWidth=4;x.lineJoin='round';x.strokeStyle=k;x.beginPath();
+  g.path.forEach(([r,c],i)=>x[i?'lineTo':'moveTo'](c*T+T/2,r*T+T/2));x.stroke();    // rota
+  x.strokeStyle=COL[g.st];x.beginPath();x.arc(g.tgt[1]*T+T/2,g.tgt[0]*T+T/2,T*.38,0,7);x.stroke(); // destino
+  x.fillStyle=k;x.font='600 14px '+FF;g.pt.forEach(([r,c],i)=>x.fillText('AB'[i],c*T+9,r*T+10));
+ });
+ over();em('🚪',EXIT[0],EXIT[1]);
+ if(!S.has)em('🏺',RELIC[0],RELIC[1]);
+ S.G.forEach(g=>{x.strokeStyle=COL[g.st];x.lineWidth=4;x.beginPath();x.arc(g.g[1]*T+T/2,g.g[0]*T+T/2,T*.44,0,7);x.stroke();
+  em(TY[g.t].e,g.g[0],g.g[1]);if(g.st)em(g.st==1?'❗':'❓',g.g[0],g.g[1],20,14,-18)});
+ em('🥷',S.p[0],S.p[1]);
+ if(S.has)em('🏺',S.p[0],S.p[1],16,13,-13);
+ if(S.ping){const[r,c]=S.ping;x.strokeStyle='#e8a317';x.lineWidth=3;[.5,.9].forEach(k=>{x.beginPath();x.arc(c*T+T/2,r*T+T/2,T*k,0,7);x.stroke()});em('🔊',r,c,18,0,-24)}
+ if(S.over){
+  const w=W*T,h=H*T,last=S.lv==LV.length-1;x.fillStyle='rgba(8,8,16,.7)';x.fillRect(0,0,w,h);
+  x.fillStyle='#fff';x.font='600 44px '+FF;
+  x.fillText(S.over<0?'🚨 Capturado!':last?'🏆 Museu esvaziado!':'🏆 Nível concluído!',w/2,h/2-16);
+  x.font='22px '+FF;x.fillText(`Turnos: ${S.turn}. ${S.over<0?'Clique ou pressione R para tentar de novo.':last?'Clique ou pressione N para recomeçar.':'Clique ou pressione N para o próximo nível.'}`,w/2,h/2+32);
+ }
+ $('hud').innerHTML=`<b>Nível ${S.lv+1} de ${LV.length}</b>, ${LV[S.lv].n}<br>Turno <b>${S.turn}</b>, moedas 🪙 <b>${S.coins}</b>, relíquia <b>${S.has?'na mochila':'no museu'}</b><br>${S.msg||(S.aim?'Escolha a direção do arremesso (alcance de 4 casas).':S.has?'Leve a relíquia até a saída 🚪.':'Pegue a relíquia 🏺.')}<small>Setas ou WASD movem. <kbd>Espaço</kbd> espera. <kbd>E</kbd> lança uma moeda (depois escolha a direção). <kbd>V</kbd> mostra a IA. <kbd>R</kbd> reinicia o nível. <kbd>1</kbd> a <kbd>4</kbd> trocam de nível. A zona vermelha é o que os guardas enxergam agora. Pisar no vidro faz barulho, e os guardas próximos vão investigar.</small>`;
+ $('ai').innerHTML=S.G.map(g=>`<div class="gd"><i style="background:${COL[g.st]}"></i>${TY[g.t].e} <b>${TY[g.t].nome}</b>: ${NAMES[g.st]}${dbg?`<small>Destino: ${tn(g)} (linha ${g.tgt[0]}, coluna ${g.tgt[1]}). Rota A*: ${Math.max(g.path.length-1,0)} passos, ${g.ex.length} nós explorados.</small>`:''}</div>`).join('')+(dbg?'<small>Avistou o jogador: Perseguição. Perdeu de vista ou ouviu barulho: Busca. Chegou lá sem achar ninguém: Patrulha. No mapa, a linha colorida é a rota do A*, o círculo é o destino e a cor clara marca os nós explorados.</small>':'<small>Pressione <kbd>V</kbd> para ver estado, destino e rota de cada guarda.</small>');lab();
+}
+
+addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ const k=e.key.toLowerCase(),m={arrowup:0,w:0,arrowdown:1,s:1,arrowleft:2,a:2,arrowright:3,d:3}[k];
+ if(m!==undefined){e.preventDefault();go(m)}
+ else if(' vren1234ghmup'.includes(k)&&k.length==1||k=='enter'){e.preventDefault();act(k=='enter'?'n':k)}
+});
+document.querySelector('aside').onclick=e=>{const b=e.target.closest('button');if(b){b.dataset.m?go(+b.dataset.m):act(b.dataset.k);b.blur()}};
+cv.onclick=()=>{if(S.over)act(S.over>0?'n':'r')};
+$('it').oninput=e=>{IT=+e.target.value;draw()};$('it').onchange=e=>e.target.blur();
+init(0);
+</script>
+</body>
+</html>
