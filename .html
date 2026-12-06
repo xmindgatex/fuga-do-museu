@@ -61,69 +61,30 @@ hr{border:0;border-top:1px solid var(--ln);margin:10px 0}
 </main>
 <script>
 const W=15,H=11,T=44;
-// Mapas (linha, coluna): # parede, g vidro quebrado, P início, R relíquia, E saída
-// Guardas: [tipo, ponto de patrulha A, ponto B]. c = moedas do nível
-const LV=[
-{n:'Salão Central',c:2,z:[[3,6,2,0,0],[6,6,2,0,0],[7,4,1,0,0],[7,5,1,0,0],[3,9,0,1,1],[3,10,0,1,1]],g:[['V',[3,5],[7,9]]],m:[
-"###############",
-"#.............#",
-"#.###.###g###.#",
-"#.#....#....#.#",
-"#.#.##...##.#.#",
-"#....#.R.#....#",
-"#.#.##...##.#.#",
-"#.#....#....#.#",
-"#.###g###.###.#",
-"#P...........E#",
-"###############"]},
-{n:'Galeria das Vitrines',c:3,z:[[5,5,1,0,0],[5,6,1,0,0],[5,9,2,0,0],[7,6,1,1,0],[8,6,1,1,0],[9,7,2,0,1]],g:[['V',[5,3],[5,11]],['C',[7,5],[9,9]]],m:[
-"###############",
-"#...#..R..#...#",
-"#...g..g..#...#",
-"#...#.........#",
-"##.####g####.##",
-"#.............#",
-"###.###.###g###",
-"#...#.........#",
-"#...#.....#...#",
-"#P........#..E#",
-"###############"]},
-{n:'O Cofre',c:3,z:[[1,5,1,0,0],[1,6,1,0,0],[3,6,2,0,1],[3,7,2,0,1],[7,7,1,1,0],[9,8,3,0,0]],g:[['V',[3,3],[7,11]],['C',[1,9],[9,5]],['E',[7,5],[7,9]]],m:[
-"###############",
-"#P............#",
-"#.#g#########.#",
-"#.#.........#.#",
-"#.#.####.##.#.#",
-"#.#.#..R..#.#.#",
-"#.#.##g####.#.#",
-"#.#.........#.#",
-"#.#########.#.#",
-"#............E#",
-"###############"]},
-// Laboratório: camadas de custo fortes (areia, piso molhado, tapete, sensores e visitantes) e pilares como os buracos do Lago Congelado
-{n:'Lago Congelado',c:3,z:[[4,3,3,0,0],[4,4,3,0,0],[5,3,3,0,0],[5,4,3,0,0],[5,5,3,0,0],[6,4,3,0,0],[6,5,3,0,0],[6,6,3,0,0],[3,9,2,0,0],[3,10,2,0,0],[3,11,2,0,0],[4,10,2,0,0],[4,11,2,0,0],[7,10,1,0,0],[7,11,1,0,0],[7,12,1,0,0],[8,8,1,0,0],[8,9,1,0,0],[8,10,1,0,0],[2,6,0,2,0],[2,7,0,2,0],[2,8,0,2,0],[3,5,0,1,0],[5,10,0,0,2],[5,11,0,0,3],[9,6,0,0,2],[9,7,0,0,3],[9,8,0,0,2]],g:[['V',[3,2],[7,12]],['C',[9,12],[1,6]]],m:[
-'###############',
-'#P............#',
-'#...#.....#...#',
-'#......#......#',
-'#.#..#...#..#.#',
-'#......Rg.....#',
-'#..#...#...#..#',
-'#....#...#....#',
-'#.#....#....#.#',
-'#............E#',
-'###############']}];
+**Trecho 2: modelagem dos tipos de personagem (`TY`), ferramentas (`TL`, `XK`, `FL`) e ajustes da v3, linhas 118 a 127:**
+
+````javascript
 // Tipos de guarda: sight = alcance da visão, hear = bônus de audição, spd = casas por turno na perseguição
-const TY={V:{nome:'Vigia',e:'💂',sight:99,hear:0,spd:1,c:'#1d7fe0'},C:{nome:'Cão',e:'🐕',sight:4,hear:2,spd:2,c:'#d9622b'},E:{nome:'Escuta',e:'👮',sight:3,hear:5,spd:1,c:'#8b5cf6'}};
-const NAMES=['Patrulha','Perseguição','Busca'],COL=['#2f9e6e','#e5484d','#e8a317'];
-const D=[[-1,0],[1,0],[0,-1],[0,1]],FF='Newsreader,Georgia,serif';
-// Algoritmos do relatório da Aula 27: w = peso da heurística, k = considera o custo do piso
-const ALG=[{n:'A* (Manhattan)',w:1,k:1},{n:'Dijkstra (h=0)',w:0,k:1},{n:'BFS (sem custos)',w:0,k:0},{n:'A* ponderado 2h',w:2,k:1},{n:'A* ponderado 3h',w:3,k:1}];
-const MODEL=['C0 uniforme','C1 terreno','C2 terreno + sensores','C3 completo'],TER=[1,2,3.5,5]; // mármore, tapete, piso molhado, areia
-const $=id=>document.getElementById(id),cv=$('cv'),x=cv.getContext('2d');
-cv.width=W*T*2;cv.height=H*T*2;x.scale(2,2);x.textAlign='center';x.textBaseline='middle';
-let S,dbg=false,MAP,GL,START,RELIC,EXIT,LAY,CO,FULL,GP,AI=0,CM=3,heat=false,gps=false,IG=0,IT=1e9,ST={};
-const wall=(r,c)=>MAP[r][c]=='#',eq=(a,b)=>a[0]==b[0]&&a[1]==b[1];
+// Identidades: hp, dmg (dano por turno ao lado do jogador), wait (turnos investigando), alarm (grita ao ver), eat (adora carne), slow, res (resiste a dardo e óleo), fixed (não anda)
+const TY={V:{nome:'Vigia',e:'💂',sight:99,hear:0,spd:1,hp:2,dmg:1,wait:1,alarm:1,c:'#1d7fe0'},C:{nome:'Cão',e:'🐕',sight:4,hear:2,spd:2,hp:1,dmg:1,wait:0,eat:1,smell:1,c:'#d9622b'},E:{nome:'Escuta',e:'👮',sight:3,hear:5,spd:1,hp:2,dmg:1,wait:3,c:'#8b5cf6'},B:{nome:'Brutamontes',e:'🦍',sight:6,hear:-3,spd:1,hp:5,dmg:2,wait:1,slow:1,res:1,c:'#b91c1c'},K:{nome:'Câmera',e:'📹',sight:6,hear:0,spd:0,hp:1,dmg:0,wait:0,alarm:1,fixed:1,c:'#0f766e'}};
+const TL=['🪙','🍖','💤','🛢️','💨','⏰','💥','🪤','🌟'];
+// Identidades v3: fov = abertura do cone, rx = turnos de surpresa, srch = buscas extras, mem = turnos que persegue sem ver, sniff = fareja a até 3 casas
+Object.assign(TY.V,{sight:6,hp:3,fov:2,rx:1,srch:2,mem:0});Object.assign(TY.C,{quick:1,sight:5,hp:1,fov:2,rx:0,srch:1,mem:1,sniff:1});Object.assign(TY.E,{sight:3,hp:3,fov:4,rx:1,srch:1,mem:0});Object.assign(TY.B,{slam:1,nome:'Capitão',e:'🪖',sight:5,hp:5,armor:1,fov:2,rx:2,srch:3,mem:3});Object.assign(TY.K,{sight:7,fov:2,rx:1,srch:0,mem:0});
+// Kit extra por fase: fumaça, despertador, granada de luz, armadilha
+const XK=[[0,0,0,0,2],[0,0,0,0,3],[0,1,0,0,3],[1,0,0,1,3],[2,0,1,0,3],[0,0,1,2,4],[0,1,1,2,3],[1,2,0,0,3],[1,1,1,1,3],[2,2,2,2,5]];
+// Tontura causada pela granada de luz, por tipo de inimigo
+const FL={V:3,C:5,E:6,B:1,K:4};
+//````
+
+**Trecho 3: fases 5 a 10, geradas por espelhamento (`mir`) com outros personagens, linhas 128 a 131:**
+
+````javascript
+// Fases 5 a 10: um mapa novo e cinco variações espelhadas dos anteriores, com outros guardas e ferramentas
+const mir=(i,h,v,o)=>{const L=LV[i],f=(r,c)=>[v?H-1-r:r,h?W-1-c:c];return{...L,...o,m:(v?[...L.m].reverse():L.m).map(s=>h?[...s].reverse().join(''):s),z:(L.z||[]).map(([r,c,...q])=>[...f(r,c),...q]),g:o.g.map(([t,a,b])=>[t,f(...a),f(...b)])}};
+LV.push({n:'Corredor das Câmeras',k:[1,0,3,1],g:[['V',[3,2],[3,12]],['K',[1,13],[1,13]],['K',[9,1],[9,1]]],m:['###############','#P............#','#.###########.#','#.............#','#.#.###.###.#.#','#.#.#..R..#.#.#','#.#.###g###.#.#','#.............#','#.###########.#','#............E#','###############']});
+LV.push(mir(1,0,1,{n:'Canil',k:[1,3,1,0],g:[['C',[7,5],[9,9]],['C',[1,2],[3,2]],['C',[1,12],[3,12]],['V',[5,3],[5,11]]]}),mir(2,1,0,{n:'Quartel',k:[1,0,2,2],g:[['B',[3,3],[7,11]],['V',[9,9],[5,1]],['K',[5,5],[5,5]]]}),mir(3,1,1,{n:'Salão dos Ecos',k:[3,1,1,1],g:[['E',[3,2],[7,12]],['E',[9,12],[1,6]],['C',[1,12],[9,2]]]}),mir(0,1,1,{n:'Cofre Real',k:[2,1,2,2],g:[['V',[3,5],[7,9]],['B',[1,3],[1,11]],['K',[4,7],[4,7]],['E',[7,3],[7,6]]]}),mir(4,1,1,{n:'Museu Completo',k:[3,2,2,2],g:[['V',[3,2],[3,12]],['C',[7,12],[7,2]],['E',[1,5],[9,9]],['B',[9,6],[9,12]],['K',[1,13],[1,13]],['K',[9,1],[9,1]]]}));
+//````
+
 
 // Visão: 4 direções em linha reta, até a primeira parede ou o alcance n
 function los(g,n){const v=[g];for(const[a,b]of D){let r=g[0]+a,c=g[1]+b;for(let i=0;i<n&&!wall(r,c);i++){v.push([r,c]);r+=a;c+=b}}return v}
