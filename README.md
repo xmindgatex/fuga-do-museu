@@ -6,20 +6,34 @@ Fuga do Museu 🥷
 ![licença](https://img.shields.io/badge/licen%C3%A7a-MIT-8b5cf6)
 Jogo de furtividade em um único arquivo HTML, sem build e sem biblioteca de JavaScript. Você é um ninja 🥷 que invadiu um museu à noite: roube a relíquia 🏺 e chegue à saída 🚪 sem ser capturado. Os guardas patrulham o museu com máquina de estados finitos e calculam o caminho até você com A* (busca informada), reagindo a visão, barulho e ferramentas.
 Projeto final desenvolvido para a disciplina ministrada pelo Prof. André Luis Fonseca Faustino, reutilizado também como peça de portfólio.
-Sumário
-Como executar
-Como jogar
-Fases
-Inimigos e inteligência artificial
-Ferramentas
-Combate
-Painel do laboratório
-Estrutura do código
-Determinismo e reprodutibilidade
-Histórico de desenvolvimento
-Capturas de tela
-Licença
-Como executar
+
+
+1 Sumário
+
+2 Como executar
+
+3 Como jogar
+
+4 Fases
+
+5 Inimigos e inteligência artificial
+
+6 Ferramentas
+
+7 Combate
+
+8 Painel do laboratório
+
+9 Estrutura do código
+
+10 Determinismo e reprodutibilidade
+
+11 Histórico de desenvolvimento
+
+12 Capturas de tela
+
+13 Como executar
+
 Não há build nem instalação. Basta abrir o `index.html` em qualquer navegador moderno (Chrome, Firefox, Edge, Safari), com dois cliques no arquivo.
 Localmente: abra o `index.html` diretamente. A única dependência externa é a fonte Newsreader (Google Fonts); sem internet o jogo usa a fonte serif padrão e continua funcionando.
 GitHub Pages: neste repositório, vá em Settings → Pages → Deploy from a branch, escolha o branch `main` e a pasta `/(root)`. O jogo fica publicado em `https://SEU-USUARIO.github.io/fuga-do-museu/` (troque `SEU-USUARIO` pelo seu usuário do GitHub).
