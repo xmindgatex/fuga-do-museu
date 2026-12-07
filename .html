@@ -31,65 +31,128 @@ hr{border:0;border-top:1px solid var(--ln);margin:10px 0}
 .pad{display:grid;grid-template-columns:repeat(3,58px);gap:6px;justify-content:center}
 .pad button{height:48px;font:20px Newsreader,Georgia,serif;border:1px solid var(--ln);border-radius:4px;background:var(--card);color:var(--fg);cursor:pointer}
 .pad button:active{transform:scale(.95)}
+.rx{border-collapse:collapse;font-size:12px;margin-top:6px}.rx td,.rx th{border:1px solid var(--ln);padding:2px 5px;text-align:left}
 .pad button:focus-visible{outline:2px solid #1d7fe0;outline-offset:2px}
 </style>
 </head>
 <body>
 <main>
 <h1>Fuga do Museu</h1>
-<p class="sub">Roube a relíquia e chegue à saída. Cada guarda decide com uma máquina de estados e caminha com A*.</p>
+<p class="sub">Roube a relÃ­quia e chegue Ã  saÃ­da. Cada guarda decide com uma mÃ¡quina de estados e caminha com A*.</p>
 <div class="wrap">
 <canvas id="cv"></canvas>
 <aside>
 <div class="card">
+<div><select id='lvs' aria-label='Fase' style='width:100%;font:inherit;padding:4px;background:var(--card);color:var(--fg);border:1px solid var(--ln)'></select></div>
 <div id="hud"></div>
 <div id="ai"></div>
-<div><div id="lab"></div><input id="it" type="range" min="1" value="1" hidden style="width:100%" aria-label="Iteração do A*"></div>
-<div><small style="margin:0">💂 Vigia enxerga longe e ouve pouco. 🐕 Cão enxerga a 4 casas, mas corre 2 casas por turno ao perseguir. 👮 Escuta enxerga a 3 casas, mas ouve vidro e moedas de longe.</small></div>
+<div><div id="lab"></div><input id="it" type="range" min="1" value="1" hidden style="width:100%" aria-label="IteraÃ§Ã£o do A*"></div>
+<div><small style="margin:0">ðŸ’‚ Vigia: vÃª num cone Ã  frente e grita, chamando os guardas prÃ³ximos. ðŸ• CÃ£o: rÃ¡pido e mÃ­ope, larga tudo por carne ðŸ–. ðŸ‘® Escuta: ouve de longe e investiga cada barulho por 3 turnos. ðŸª– CapitÃ£o: lento e blindado; de frente quase nÃ£o sente a katana, mas pelas costas cai rÃ¡pido. ðŸ“¹ CÃ¢mera: fixa, vÃª 6 casas e dispara o alarme. Ferramentas: ðŸª™ moeda (barulho), ðŸ– carne (distrai o cÃ£o), ðŸ’¤ dardo (pÃµe um guarda para dormir), ðŸ›¢ï¸ Ã³leo (guarda escorrega); novos: ðŸŒŸ shuriken, ðŸ’¨ fumaÃ§a, â° despertador, ðŸ’¥ granada de luz, ðŸª¤ armadilha e ðŸ‘Š empurrÃ£o (F).</small><details style='margin-top:8px'><summary>Como cada inimigo reage</summary><table class='rx'><tr><th></th><th>ðŸ’‚</th><th>ðŸ•</th><th>ðŸ‘®</th><th>ðŸª–</th><th>ðŸ“¹</th></tr><tr><td>ðŸª™ moeda</td><td>investiga atÃ© 4 passos</td><td>atÃ© 6</td><td>atÃ© 9, por 3 turnos</td><td>sÃ³ a 1 passo</td><td>ignora</td></tr><tr><td>ðŸ– carne</td><td>ignora</td><td>corre e come por 5 turnos</td><td>ignora</td><td>ignora</td><td>ignora</td></tr><tr><td>ðŸ’¤ dardo</td><td>dorme 6</td><td>dorme 6</td><td>dorme 6</td><td>dorme 3</td><td>desliga 6</td></tr><tr><td>ðŸ›¢ï¸ Ã³leo</td><td>escorrega 3</td><td>cheira e desvia</td><td>escorrega 3</td><td>imune</td><td>-</td></tr><tr><td>ðŸ’¨ fumaÃ§a</td><td>nÃ£o vÃª atravÃ©s</td><td>fareja e ignora</td><td>nÃ£o vÃª atravÃ©s</td><td>nÃ£o vÃª atravÃ©s</td><td>cega</td></tr><tr><td>â° despertador</td><td>atÃ© 9 passos</td><td>atÃ© 11</td><td>atÃ© 14</td><td>atÃ© 6</td><td>ignora</td></tr><tr><td>ðŸ’¥ luz</td><td>tonto 3</td><td>tonto 5</td><td>tonto 6</td><td>tonto 1</td><td>cega 4</td></tr><tr><td>ðŸª¤ armadilha</td><td>-2 e preso 3</td><td>cheira e desvia</td><td>-2 e preso 3</td><td>-2 e preso 1</td><td>-</td></tr><tr><td>ðŸ‘Š empurrÃ£o</td><td>voa 2 casas</td><td>voa 2</td><td>voa 2</td><td>voa 1 casa</td><td>-</td></tr><tr><td>colega caÃ­do</td><td>acorda e dÃ¡ alarme</td><td>-</td><td>-</td><td>-</td><td>acorda e dÃ¡ alarme</td></tr></table></details></div>
 </div>
 <div class="pad">
-<button data-k="v" title="Ver a IA (V)" aria-label="Ver a IA">👁</button><button data-m="0" aria-label="Cima">↑</button><button data-k="r" title="Reiniciar (R)" aria-label="Reiniciar">↺</button>
-<button data-m="2" aria-label="Esquerda">←</button><button data-k=" " title="Esperar (Espaço)" aria-label="Esperar">⏸</button><button data-m="3" aria-label="Direita">→</button>
-<button data-k="e" title="Lançar moeda (E)" aria-label="Lançar moeda">🪙</button><button data-m="1" aria-label="Baixo">↓</button><i></i>
+<button data-k="v" title="Ver a IA (V)" aria-label="Ver a IA">ðŸ‘</button><button data-m="0" aria-label="Cima">â†‘</button><button data-k="r" title="Reiniciar (R)" aria-label="Reiniciar">â†º</button>
+<button data-m="2" aria-label="Esquerda">â†</button><button data-k=" " title="Esperar (EspaÃ§o)" aria-label="Esperar">â¸</button><button data-m="3" aria-label="Direita">â†’</button>
+<button data-k="e" title="LanÃ§ar moeda (E)" aria-label="LanÃ§ar moeda">ðŸª™</button><button data-m="1" aria-label="Baixo">â†“</button><button data-k='f' title='EmpurrÃ£o (F)' aria-label='EmpurrÃ£o'>ðŸ‘Š</button>
 </div>
 <div class='pad'>
-<button data-k='g' title='Trocar algoritmo (G)' aria-label='Trocar algoritmo'>⚙</button><button data-k='m' title='Trocar modelo de custo (M)' aria-label='Trocar modelo de custo'>₢</button><button data-k='h' title='Mapa de custos (H)' aria-label='Mapa de custos'>🌡</button>
-<button data-k='u' title='GPS do ladrão (U)' aria-label='GPS do ladrão'>🧭</button><button data-k='p' title='Inspetor do A* (P)' aria-label='Inspetor do A*'>🔍</button><i></i>
+<button data-k='g' title='Trocar algoritmo (G)' aria-label='Trocar algoritmo'>âš™</button><button data-k='m' title='Trocar modelo de custo (M)' aria-label='Trocar modelo de custo'>â‚¢</button><button data-k='h' title='Mapa de custos (H)' aria-label='Mapa de custos'>ðŸŒ¡</button>
+<button data-k='u' title='GPS do ladrÃ£o (U)' aria-label='GPS do ladrÃ£o'>ðŸ§­</button><button data-k='p' title='Inspetor do A* (P)' aria-label='Inspetor do A*'>ðŸ”</button><button data-k='q' title='Trocar ferramenta (Q)' aria-label='Trocar ferramenta'>ðŸ§°</button><button data-k='x' title='Defender e contra-atacar (X)' aria-label='Defender'>ðŸ›¡ï¸</button>
 </div>
 </aside>
 </div>
 </main>
 <script>
 const W=15,H=11,T=44;
-**Trecho 2: modelagem dos tipos de personagem (`TY`), ferramentas (`TL`, `XK`, `FL`) e ajustes da v3, linhas 118 a 127:**
-
-````javascript
-// Tipos de guarda: sight = alcance da visão, hear = bônus de audição, spd = casas por turno na perseguição
-// Identidades: hp, dmg (dano por turno ao lado do jogador), wait (turnos investigando), alarm (grita ao ver), eat (adora carne), slow, res (resiste a dardo e óleo), fixed (não anda)
-const TY={V:{nome:'Vigia',e:'💂',sight:99,hear:0,spd:1,hp:2,dmg:1,wait:1,alarm:1,c:'#1d7fe0'},C:{nome:'Cão',e:'🐕',sight:4,hear:2,spd:2,hp:1,dmg:1,wait:0,eat:1,smell:1,c:'#d9622b'},E:{nome:'Escuta',e:'👮',sight:3,hear:5,spd:1,hp:2,dmg:1,wait:3,c:'#8b5cf6'},B:{nome:'Brutamontes',e:'🦍',sight:6,hear:-3,spd:1,hp:5,dmg:2,wait:1,slow:1,res:1,c:'#b91c1c'},K:{nome:'Câmera',e:'📹',sight:6,hear:0,spd:0,hp:1,dmg:0,wait:0,alarm:1,fixed:1,c:'#0f766e'}};
-const TL=['🪙','🍖','💤','🛢️','💨','⏰','💥','🪤','🌟'];
-// Identidades v3: fov = abertura do cone, rx = turnos de surpresa, srch = buscas extras, mem = turnos que persegue sem ver, sniff = fareja a até 3 casas
-Object.assign(TY.V,{sight:6,hp:3,fov:2,rx:1,srch:2,mem:0});Object.assign(TY.C,{quick:1,sight:5,hp:1,fov:2,rx:0,srch:1,mem:1,sniff:1});Object.assign(TY.E,{sight:3,hp:3,fov:4,rx:1,srch:1,mem:0});Object.assign(TY.B,{slam:1,nome:'Capitão',e:'🪖',sight:5,hp:5,armor:1,fov:2,rx:2,srch:3,mem:3});Object.assign(TY.K,{sight:7,fov:2,rx:1,srch:0,mem:0});
-// Kit extra por fase: fumaça, despertador, granada de luz, armadilha
+// Mapas (linha, coluna): # parede, g vidro quebrado, P inÃ­cio, R relÃ­quia, E saÃ­da
+// Guardas: [tipo, ponto de patrulha A, ponto B]. c = moedas do nÃ­vel
+const LV=[
+{n:'SalÃ£o Central',c:2,z:[[3,6,2,0,0],[6,6,2,0,0],[7,4,1,0,0],[7,5,1,0,0],[3,9,0,1,1],[3,10,0,1,1]],g:[['V',[3,5],[7,9]]],m:[
+"###############",
+"#.............#",
+"#.###.###g###.#",
+"#.#....#....#.#",
+"#.#.##...##.#.#",
+"#....#.R.#....#",
+"#.#.##...##.#.#",
+"#.#....#....#.#",
+"#.###g###.###.#",
+"#P...........E#",
+"###############"]},
+{n:'Galeria das Vitrines',c:3,k:[2,2,0,0],z:[[5,5,1,0,0],[5,6,1,0,0],[5,9,2,0,0],[7,6,1,1,0],[8,6,1,1,0],[9,7,2,0,1]],g:[['V',[5,3],[5,11]],['C',[7,5],[9,9]]],m:[
+"###############",
+"#...#..R..#...#",
+"#...g..g..#...#",
+"#...#.........#",
+"##.####g####.##",
+"#.............#",
+"###.###.###g###",
+"#...#.........#",
+"#...#.....#...#",
+"#P........#..E#",
+"###############"]},
+{n:'O Cofre',c:3,k:[1,1,2,0],z:[[1,5,1,0,0],[1,6,1,0,0],[3,6,2,0,1],[3,7,2,0,1],[7,7,1,1,0],[9,8,3,0,0]],g:[['V',[3,3],[7,11]],['C',[1,9],[9,5]],['E',[7,5],[7,9]]],m:[
+"###############",
+"#P............#",
+"#.#g#########.#",
+"#.#.........#.#",
+"#.#.####.##.#.#",
+"#.#.#..R..#.#.#",
+"#.#.##g####.#.#",
+"#.#.........#.#",
+"#.#########.#.#",
+"#............E#",
+"###############"]},
+// LaboratÃ³rio: camadas de custo fortes (areia, piso molhado, tapete, sensores e visitantes) e pilares como os buracos do Lago Congelado
+{n:'Lago Congelado',c:3,k:[2,1,1,2],z:[[4,3,3,0,0],[4,4,3,0,0],[5,3,3,0,0],[5,4,3,0,0],[5,5,3,0,0],[6,4,3,0,0],[6,5,3,0,0],[6,6,3,0,0],[3,9,2,0,0],[3,10,2,0,0],[3,11,2,0,0],[4,10,2,0,0],[4,11,2,0,0],[7,10,1,0,0],[7,11,1,0,0],[7,12,1,0,0],[8,8,1,0,0],[8,9,1,0,0],[8,10,1,0,0],[2,6,0,2,0],[2,7,0,2,0],[2,8,0,2,0],[3,5,0,1,0],[5,10,0,0,2],[5,11,0,0,3],[9,6,0,0,2],[9,7,0,0,3],[9,8,0,0,2]],g:[['V',[3,2],[7,12]],['C',[9,12],[1,6]]],m:[
+'###############',
+'#P............#',
+'#...#.....#...#',
+'#......#......#',
+'#.#..#...#..#.#',
+'#......Rg.....#',
+'#..#...#...#..#',
+'#....#...#....#',
+'#.#....#....#.#',
+'#............E#',
+'###############']}];
+// Tipos de guarda: sight = alcance da visÃ£o, hear = bÃ´nus de audiÃ§Ã£o, spd = casas por turno na perseguiÃ§Ã£o
+// Identidades: hp, dmg (dano por turno ao lado do jogador), wait (turnos investigando), alarm (grita ao ver), eat (adora carne), slow, res (resiste a dardo e Ã³leo), fixed (nÃ£o anda)
+const TY={V:{nome:'Vigia',e:'ðŸ’‚',sight:99,hear:0,spd:1,hp:2,dmg:1,wait:1,alarm:1,c:'#1d7fe0'},C:{nome:'CÃ£o',e:'ðŸ•',sight:4,hear:2,spd:2,hp:1,dmg:1,wait:0,eat:1,smell:1,c:'#d9622b'},E:{nome:'Escuta',e:'ðŸ‘®',sight:3,hear:5,spd:1,hp:2,dmg:1,wait:3,c:'#8b5cf6'},B:{nome:'Brutamontes',e:'ðŸ¦',sight:6,hear:-3,spd:1,hp:5,dmg:2,wait:1,slow:1,res:1,c:'#b91c1c'},K:{nome:'CÃ¢mera',e:'ðŸ“¹',sight:6,hear:0,spd:0,hp:1,dmg:0,wait:0,alarm:1,fixed:1,c:'#0f766e'}};
+const TL=['ðŸª™','ðŸ–','ðŸ’¤','ðŸ›¢ï¸','ðŸ’¨','â°','ðŸ’¥','ðŸª¤','ðŸŒŸ'];
+// Identidades v3: fov = abertura do cone, rx = turnos de surpresa, srch = buscas extras, mem = turnos que persegue sem ver, sniff = fareja a atÃ© 3 casas
+Object.assign(TY.V,{sight:6,hp:3,fov:2,rx:1,srch:2,mem:0});Object.assign(TY.C,{quick:1,sight:5,hp:1,fov:2,rx:0,srch:1,mem:1,sniff:1});Object.assign(TY.E,{sight:3,hp:3,fov:4,rx:1,srch:1,mem:0});Object.assign(TY.B,{slam:1,nome:'CapitÃ£o',e:'ðŸª–',sight:5,hp:5,armor:1,fov:2,rx:2,srch:3,mem:3});Object.assign(TY.K,{sight:7,fov:2,rx:1,srch:0,mem:0});
+// Kit extra por fase: fumaÃ§a, despertador, granada de luz, armadilha
 const XK=[[0,0,0,0,2],[0,0,0,0,3],[0,1,0,0,3],[1,0,0,1,3],[2,0,1,0,3],[0,0,1,2,4],[0,1,1,2,3],[1,2,0,0,3],[1,1,1,1,3],[2,2,2,2,5]];
 // Tontura causada pela granada de luz, por tipo de inimigo
 const FL={V:3,C:5,E:6,B:1,K:4};
-//````
-
-**Trecho 3: fases 5 a 10, geradas por espelhamento (`mir`) com outros personagens, linhas 128 a 131:**
-
-````javascript
-// Fases 5 a 10: um mapa novo e cinco variações espelhadas dos anteriores, com outros guardas e ferramentas
+// Fases 5 a 10: um mapa novo e cinco variaÃ§Ãµes espelhadas dos anteriores, com outros guardas e ferramentas
 const mir=(i,h,v,o)=>{const L=LV[i],f=(r,c)=>[v?H-1-r:r,h?W-1-c:c];return{...L,...o,m:(v?[...L.m].reverse():L.m).map(s=>h?[...s].reverse().join(''):s),z:(L.z||[]).map(([r,c,...q])=>[...f(r,c),...q]),g:o.g.map(([t,a,b])=>[t,f(...a),f(...b)])}};
-LV.push({n:'Corredor das Câmeras',k:[1,0,3,1],g:[['V',[3,2],[3,12]],['K',[1,13],[1,13]],['K',[9,1],[9,1]]],m:['###############','#P............#','#.###########.#','#.............#','#.#.###.###.#.#','#.#.#..R..#.#.#','#.#.###g###.#.#','#.............#','#.###########.#','#............E#','###############']});
-LV.push(mir(1,0,1,{n:'Canil',k:[1,3,1,0],g:[['C',[7,5],[9,9]],['C',[1,2],[3,2]],['C',[1,12],[3,12]],['V',[5,3],[5,11]]]}),mir(2,1,0,{n:'Quartel',k:[1,0,2,2],g:[['B',[3,3],[7,11]],['V',[9,9],[5,1]],['K',[5,5],[5,5]]]}),mir(3,1,1,{n:'Salão dos Ecos',k:[3,1,1,1],g:[['E',[3,2],[7,12]],['E',[9,12],[1,6]],['C',[1,12],[9,2]]]}),mir(0,1,1,{n:'Cofre Real',k:[2,1,2,2],g:[['V',[3,5],[7,9]],['B',[1,3],[1,11]],['K',[4,7],[4,7]],['E',[7,3],[7,6]]]}),mir(4,1,1,{n:'Museu Completo',k:[3,2,2,2],g:[['V',[3,2],[3,12]],['C',[7,12],[7,2]],['E',[1,5],[9,9]],['B',[9,6],[9,12]],['K',[1,13],[1,13]],['K',[9,1],[9,1]]]}));
-//````
+LV.push({n:'Corredor das CÃ¢meras',k:[1,0,3,1],g:[['V',[3,2],[3,12]],['K',[1,13],[1,13]],['K',[9,1],[9,1]]],m:['###############','#P............#','#.###########.#','#.............#','#.#.###.###.#.#','#.#.#..R..#.#.#','#.#.###g###.#.#','#.............#','#.###########.#','#............E#','###############']});
+LV.push(mir(1,0,1,{n:'Canil',k:[1,3,1,0],g:[['C',[7,5],[9,9]],['C',[1,2],[3,2]],['C',[1,12],[3,12]],['V',[5,3],[5,11]]]}),mir(2,1,0,{n:'Quartel',k:[1,0,2,2],g:[['B',[3,3],[7,11]],['V',[9,9],[5,1]],['K',[5,5],[5,5]]]}),mir(3,1,1,{n:'SalÃ£o dos Ecos',k:[3,1,1,1],g:[['E',[3,2],[7,12]],['E',[9,12],[1,6]],['C',[1,12],[9,2]]]}),mir(0,1,1,{n:'Cofre Real',k:[2,1,2,2],g:[['V',[3,5],[7,9]],['B',[1,3],[1,11]],['K',[4,7],[4,7]],['E',[7,3],[7,6]]]}),mir(4,1,1,{n:'Museu Completo',k:[3,2,2,2],g:[['V',[3,2],[3,12]],['C',[7,12],[7,2]],['E',[1,5],[9,9]],['B',[9,6],[9,12]],['K',[1,13],[1,13]],['K',[9,1],[9,1]]]}));
+const NAMES=['Patrulha','PerseguiÃ§Ã£o','Busca'],COL=['#2f9e6e','#e5484d','#e8a317'];
+const D=[[-1,0],[1,0],[0,-1],[0,1]],FF='Newsreader,Georgia,serif';
+// Algoritmos do relatÃ³rio da Aula 27: w = peso da heurÃ­stica, k = considera o custo do piso
+const ALG=[{n:'A* (Manhattan)',w:1,k:1},{n:'Dijkstra (h=0)',w:0,k:1},{n:'BFS (sem custos)',w:0,k:0},{n:'A* ponderado 2h',w:2,k:1},{n:'A* ponderado 3h',w:3,k:1}];
+const MODEL=['C0 uniforme','C1 terreno','C2 terreno + sensores','C3 completo'],TER=[1,2,3.5,5]; // mÃ¡rmore, tapete, piso molhado, areia
+const $=id=>document.getElementById(id),cv=$('cv'),x=cv.getContext('2d');
+cv.width=W*T*2;cv.height=H*T*2;x.scale(2,2);x.textAlign='center';x.textBaseline='middle';
+let S,dbg=false,MAP,GL,START,RELIC,EXIT,LAY,CO,FULL,GP,AI=0,CM=3,heat=false,gps=false,IG=0,IT=1e9,ST={};
+const wall=(r,c)=>!MAP[r]||MAP[r][c]===undefined||MAP[r][c]=='#',eq=(a,b)=>a[0]==b[0]&&a[1]==b[1];
 
+// VisÃ£o: 4 direÃ§Ãµes em linha reta, atÃ© a primeira parede ou o alcance n
+function los(g,n,ig,f,k=2){const v=[g];
+ if(f===undefined){for(const[a,b]of D){let r=g[0]+a,c=g[1]+b;for(let i=0;i<n&&!wall(r,c);i++){v.push([r,c]);if(!ig&&S&&S.smoke&&S.smoke.has(r*W+c))break;r+=a;c+=b}}return v}
+ // cone de visÃ£o: sÃ³ enxerga Ã  frente (k=2: 90 graus; k=4: 120 graus), com alcance em Manhattan; vizinhos sempre visÃ­veis
+ for(let r=Math.max(1,g[0]-n);r<=Math.min(H-2,g[0]+n);r++)for(let c=Math.max(1,g[1]-n);c<=Math.min(W-2,g[1]+n);c++){
+  const dr=r-g[0],dc=c-g[1],d=Math.abs(dr)+Math.abs(dc);
+  if(!d||d>n||wall(r,c))continue;
+  if(d>1){const dot=dr*D[f][0]+dc*D[f][1];if(dot<=0||dot*dot*k<dr*dr+dc*dc)continue}
+  let ok=1;const s=Math.max(Math.abs(dr),Math.abs(dc));
+  for(let i=1;i<s&&ok;i++){const a=Math.round(g[0]+dr*i/s),b=Math.round(g[1]+dc*i/s);if(wall(a,b)||(!ig&&S&&S.smoke&&S.smoke.has(a*W+b)))ok=0}
+  if(ok)v.push([r,c])}
+ return v}
 
-// Visão: 4 direções em linha reta, até a primeira parede ou o alcance n
-function los(g,n){const v=[g];for(const[a,b]of D){let r=g[0]+a,c=g[1]+b;for(let i=0;i<n&&!wall(r,c);i++){v.push([r,c]);r+=a;c+=b}}return v}
-
-// A*: f = g (custo real) + h (distância de Manhattan)
+// A*: f = g (custo real) + h (distÃ¢ncia de Manhattan)
 function astar(a,b,al=ALG[AI],co=CO){
  const t0=performance.now(),h=(r,c)=>al.w*(Math.abs(r-b[0])+Math.abs(c-b[1])),best={},done=new Set(),ex=[],lg=[];
  const open=[{r:a[0],c:a[1],g:0,f:h(a[0],a[1]),p:null}];
@@ -108,35 +171,36 @@ function astar(a,b,al=ALG[AI],co=CO){
  return{path:[a],ex,lg,cost:0,ms:0}
 }
 
-// Máquina de estados de cada guarda: 0 patrulha, 1 perseguição, 2 busca
-function think(g){
- const P=S.p,sees=los(g.g,TY[g.t].sight).some(t=>eq(t,P));
- if(sees){g.st=1;g.seen=[...P]}               // avistou: persegue e guarda onde viu
+// MÃ¡quina de estados de cada guarda: 0 patrulha, 1 perseguiÃ§Ã£o, 2 busca
+function thinkOld(g){
+ const P=S.p,sees=!g.food&&los(g.g,TY[g.t].sight,TY[g.t].smell).some(t=>eq(t,P)); // com carne Ã  vista, o cÃ£o ignora o resto
+ if(TY[g.t].alarm&&!g.food){const f=S.G.find(q=>q!==g&&q.stun>0&&los(g.g,TY[g.t].sight,TY[g.t].smell).some(t=>eq(t,q.g)));if(f){f.stun=0;noise(f.g,6);S.msg='Um guarda acordou o colega! Alarme!'}}
+ if(sees){if(g.st!=1&&TY[g.t].alarm){noise(P,6);S.msg='Alarme! Os guardas prÃ³ximos foram avisados.'}g.st=1;g.w=0;g.seen=[...P]}               // avistou: persegue e guarda onde viu
  else if(g.st==1)g.st=2;                       // perdeu de vista: busca
- else if(g.st==2&&eq(g.g,g.seen))g.st=0;       // chegou lá sem achar: volta a patrulhar
+ else if(g.st==2&&eq(g.g,g.seen)&&++g.w>TY[g.t].wait){g.st=0;g.w=0}       // chegou lÃ¡ sem achar: volta a patrulhar
  if(g.st==0&&eq(g.g,g.pt[g.pi]))g.pi=1-g.pi;   // chegou ao ponto: vai ao outro
  g.tgt=g.st==1?P:g.st==2?g.seen:g.pt[g.pi];
  plan(g);const s=ST[AI]||(ST[AI]={e:0,m:0,n:0});s.e+=g.res.ex.length;s.m+=g.res.ms;s.n++;
 }
-// Custo de entrar numa casa: (terreno + 0,5 · sensores) × (1 + 0,5 · visitantes). CO é o modelo dos guardas e FULL é o custo real (C3)
+// Custo de entrar numa casa: (terreno + 0,5 Â· sensores) Ã— (1 + 0,5 Â· visitantes). CO Ã© o modelo dos guardas e FULL Ã© o custo real (C3)
 function buildCost(){CO=[];FULL=[];for(let k=0;k<W*H;k++){const[a,b,d]=LAY[k]||[0,0,0];FULL[k]=(TER[a]+.5*b)*(1+.5*d);CO[k]=(TER[CM>0?a:0]+(CM>1?.5*b:0))*(1+(CM>2?.5*d:0))}}
-function plan(g){const r=astar(g.g,g.tgt);g.path=[...r.path];g.ex=r.ex;g.res=r;IT=1e9;g.real=r.path.slice(1).reduce((s,[a,b])=>s+FULL[a*W+b],0)}
-// OPEN e CLOSED após i iterações do A* (como nas figuras do relatório da Aula 26)
+function plan(g){const co=TY[g.t].smell&&(S.trap.size||S.oil.size)?CO.map((v,i)=>v+(S.trap.has(i)||S.oil.has(i)?30:0)):CO;const r=astar(g.g,g.tgt,ALG[AI],co);g.path=[...r.path];g.ex=r.ex;g.res=r;IT=1e9;g.real=r.path.slice(1).reduce((s,[a,b])=>s+FULL[a*W+b],0)}
+// OPEN e CLOSED apÃ³s i iteraÃ§Ãµes do A* (como nas figuras do relatÃ³rio da Aula 26)
 function snap(l,i){const cl=new Set(),op=new Map();for(let j=0;j<i;j++){const e=l[j];cl.add(e.n[0]*W+e.n[1]);e.ch.forEach(([r,c,g,f])=>op.set(r*W+c,[g,f]))}cl.forEach(k=>op.delete(k));return{cl,op}}
 const dot=(k,f)=>{x.fillStyle=f;x.beginPath();x.arc((k%W)*T+T/2,(k/W|0)*T+T/2,T*.2,0,7);x.fill()};
-// Piso (tinta e símbolo), sensores 📹, visitantes 👥 e mapa de custos (tecla H)
+// Piso (tinta e sÃ­mbolo), sensores ðŸ“¹, visitantes ðŸ‘¥ e mapa de custos (tecla H)
 function terr(){
  LAY.forEach(([a,b,d],k)=>{const r=k/W|0,c=k%W;
-  if(a){cell(r,c,['','rgba(150,60,70,.38)','rgba(60,140,220,.42)','rgba(222,190,90,.6)'][a]);x.fillStyle='#0009';em(' ▤≈∴'[a],r,c,16,0,12)}
-  if(b)em('📹',r,c,13,-14,-14);if(d)em('👥',r,c,13,14,-14)});
+  if(a){cell(r,c,['','rgba(150,60,70,.38)','rgba(60,140,220,.42)','rgba(222,190,90,.6)'][a]);x.fillStyle='#0009';em(' â–¤â‰ˆâˆ´'[a],r,c,16,0,12)}
+  if(b)em('ðŸ“¹',r,c,13,-14,-14);if(d)em('ðŸ‘¥',r,c,13,14,-14)});
  if(heat)for(let r=0;r<H;r++)for(let c=0;c<W;c++){const v=CO[r*W+c];if(wall(r,c)||v<=1)continue;
   x.globalAlpha=Math.min(.7,(v-1)/8);cell(r,c,'#e5484d');x.globalAlpha=1;
   x.fillStyle='#111';x.font='600 12px '+FF;x.fillText(+v.toFixed(1),c*T+T/2,r*T+T-9)}
 }
-// GPS do ladrão (tecla U) e inspetor do A* (tecla P)
+// GPS do ladrÃ£o (tecla U) e inspetor do A* (tecla P)
 function over(){
- if(gps){ // custo = (terreno + 0,5 · guardas que veem a casa) × (1 + 0,5 · ruído do vidro), recalculado a cada turno
-  const v=[],co=[];S.G.forEach(g=>los(g.g,TY[g.t].sight).forEach(([r,c])=>v[r*W+c]=(v[r*W+c]||0)+1));
+ if(gps){ // custo = (terreno + 0,5 Â· guardas que veem a casa) Ã— (1 + 0,5 Â· ruÃ­do do vidro), recalculado a cada turno
+  const v=[],co=[];S.G.forEach(g=>los(g.g,TY[g.t].sight,TY[g.t].smell,g.f,TY[g.t].fov).forEach(([r,c])=>v[r*W+c]=(v[r*W+c]||0)+1));
   for(let k=0;k<W*H;k++)co[k]=(TER[(LAY[k]||[0])[0]]+.5*(v[k]||0))*(1+(GL.has(k)?1.5:0));
   GP=astar(S.p,S.has?EXIT:RELIC,ALG[0],co);
   x.setLineDash([8,6]);x.lineWidth=5;x.strokeStyle='#14a05a';x.beginPath();
@@ -145,237 +209,238 @@ function over(){
  const g=S.G[IG-1];if(!g)return;
  const l=g.res.lg;IT=Math.max(1,Math.min(IT,l.length));
  const{cl,op}=snap(l,IT),e=l[IT-1];
- cl.forEach(k=>dot(k,'#e5484d')); // nós fechados
+ cl.forEach(k=>dot(k,'#e5484d')); // nÃ³s fechados
  op.forEach(([,f],k)=>{dot(k,'#8a8fa0');x.fillStyle='#111';x.font='600 11px '+FF;x.fillText(+f.toFixed(1),(k%W)*T+T/2+14,(k/W|0)*T+T/2-14)}); // abertos, com f
- x.strokeStyle='#111';x.lineWidth=3;x.beginPath();x.arc(e.n[1]*T+T/2,e.n[0]*T+T/2,T*.3,0,7);x.stroke(); // nó removido de OPEN
+ x.strokeStyle='#111';x.lineWidth=3;x.beginPath();x.arc(e.n[1]*T+T/2,e.n[0]*T+T/2,T*.3,0,7);x.stroke(); // nÃ³ removido de OPEN
  if(IT==l.length){x.strokeStyle='#1d7fe0';x.lineWidth=5;x.beginPath();g.res.path.forEach(([r,c],i)=>x[i?'lineTo':'moveTo'](c*T+T/2,r*T+T/2));x.stroke()}
 }
-// Painel do laboratório: algoritmo, modelo de custo, métricas por guarda e inspetor
+// Painel do laboratÃ³rio: algoritmo, modelo de custo, mÃ©tricas por guarda e inspetor
 function lab(){
  const g=S.G[IG-1],A=ALG[AI],f=v=>v.toFixed(1);
- let h=`<b>Algoritmo dos guardas:</b> ${A.n} (<kbd>G</kbd> troca)<br><b>Modelo de custo:</b> ${MODEL[CM]} (<kbd>M</kbd> troca)<small>Custo de entrar numa casa: (terreno + 0,5 · sensores) × (1 + 0,5 · visitantes). Piso: ▤ tapete 2, ≈ molhado 3,5, ∴ areia 5. 📹 sensores e 👥 visitantes encarecem a casa. <kbd>H</kbd> mostra os custos, <kbd>U</kbd> liga o GPS do ladrão, <kbd>P</kbd> abre o inspetor do A* de cada guarda.</small>`;
- h+=S.G.map(q=>`<small>${TY[q.t].e} ${q.res.path.length-1} passos, custo ${f(q.res.cost)}, custo real ${f(q.real)}, ${q.res.ex.length} nós, ${q.res.ms.toFixed(2)} ms</small>`).join('');
- h+='<small>'+Object.keys(ST).map(i=>`${ALG[i].n}: ${(ST[i].e/ST[i].n).toFixed(1)} nós e ${(ST[i].m/ST[i].n).toFixed(2)} ms por decisão`).join('<br>')+'</small>';
- if(gps&&GP)h+=`<small>GPS: ${GP.path.length-1} passos, custo ${f(GP.cost)}. Ele não prevê o movimento dos guardas.</small>`;
+ let h=`<b>Algoritmo dos guardas:</b> ${A.n} (<kbd>G</kbd> troca)<br><b>Modelo de custo:</b> ${MODEL[CM]} (<kbd>M</kbd> troca)<small>Custo de entrar numa casa: (terreno + 0,5 Â· sensores) Ã— (1 + 0,5 Â· visitantes). Piso: â–¤ tapete 2, â‰ˆ molhado 3,5, âˆ´ areia 5. ðŸ“¹ sensores e ðŸ‘¥ visitantes encarecem a casa. <kbd>H</kbd> mostra os custos, <kbd>U</kbd> liga o GPS do ladrÃ£o, <kbd>P</kbd> abre o inspetor do A* de cada guarda.</small>`;
+ h+=S.G.map(q=>`<small>${TY[q.t].e} ${q.res.path.length-1} passos, custo ${f(q.res.cost)}, custo real ${f(q.real)}, ${q.res.ex.length} nÃ³s, ${q.res.ms.toFixed(2)} ms</small>`).join('');
+ h+='<small>'+Object.keys(ST).map(i=>`${ALG[i].n}: ${(ST[i].e/ST[i].n).toFixed(1)} nÃ³s e ${(ST[i].m/ST[i].n).toFixed(2)} ms por decisÃ£o`).join('<br>')+'</small>';
+ if(gps&&GP)h+=`<small>GPS: ${GP.path.length-1} passos, custo ${f(GP.cost)}. Ele nÃ£o prevÃª o movimento dos guardas.</small>`;
  if(g){const l=g.res.lg,e=l[IT-1],{cl,op}=snap(l,IT),o=[...op].sort((a,b)=>a[1][1]-b[1][1]).slice(0,5);
-  h+=`<hr><b>Inspetor do A*: ${TY[g.t].nome}</b><br>Iteração ${IT} de ${l.length}: removido (${e.n}) com f = ${f(e.g)} + ${f(e.h)} = ${f(e.g+e.h)}<small>OPEN, menor f primeiro: ${o.map(([k,[,ff]])=>`(${k/W|0},${k%W}) f=${f(ff)}`).join(', ')||'vazia'}<br>OPEN tem ${op.size} nós e CLOSED tem ${cl.size}.</small>`}
+  h+=`<hr><b>Inspetor do A*: ${TY[g.t].nome}</b><br>IteraÃ§Ã£o ${IT} de ${l.length}: removido (${e.n}) com f = ${f(e.g)} + ${f(e.h)} = ${f(e.g+e.h)}<small>OPEN, menor f primeiro: ${o.map(([k,[,ff]])=>`(${k/W|0},${k%W}) f=${f(ff)}`).join(', ')||'vazia'}<br>OPEN tem ${op.size} nÃ³s e CLOSED tem ${cl.size}.</small>`}
  $('lab').innerHTML=h;
  const s=$('it');s.hidden=!g;if(g){s.max=g.res.lg.length;s.value=IT}
 }
-function guardTurn(g){
+function guardTurnOld(g){
  if(S.over)return;
- think(g);
- for(let i=g.st==1?TY[g.t].spd:1;i>0&&g.path.length>1;i--){g.g=g.path[1];g.path.shift()}
- if(Math.abs(g.g[0]-S.p[0])+Math.abs(g.g[1]-S.p[1])<2)S.over=-1; // casa vizinha: capturado
+ if(g.stun>0){g.stun--;return}
+ think(g);const ty=TY[g.t];
+ if(!ty.fixed&&!(ty.slow&&S.turn%2))for(let i=g.st==1?ty.spd:1;i>0&&g.path.length>1;i--){if(eq(g.path[1],S.p))break;g.g=g.path[1];g.path.shift();const k=g.g[0]*W+g.g[1];if(S.oil.has(k)&&!ty.res){S.oil.delete(k);g.stun=3;S.msg='Um guarda escorregou no Ã³leo!';break}if(S.trap.has(k)){S.trap.delete(k);g.hp-=2;g.stun=Math.max(g.stun,ty.res?1:3);S.msg='Armadilha! Um guarda se feriu.';if(g.hp<1){S.G=S.G.filter(q=>q!==g);IG=0;return}break}
+ if(g.food&&eq(g.g,g.seen)){g.stun=4;g.food=false;S.food=null;break}}
+ if(g.stun<1&&ty.dmg&&Math.abs(g.g[0]-S.p[0])+Math.abs(g.g[1]-S.p[1])<2){S.hp-=ty.dmg;S.hit=1;S.msg='VocÃª apanhou! -'+ty.dmg;if(S.hp<1)S.over=-1} // guarda ao lado ataca
 }
 
-// Barulho: guardas que não perseguem e estão perto (distância do caminho A*) vão investigar
-function noise(pos,n){
+// Barulho: guardas que nÃ£o perseguem e estÃ£o perto (distÃ¢ncia do caminho A*) vÃ£o investigar
+function noiseOld(pos,n){
  S.ping=pos;
- for(const g of S.G)if(g.st!=1&&astar(g.g,pos,ALG[2]).path.length-1<=n+TY[g.t].hear){g.st=2;g.seen=[...pos]}
+ for(const g of S.G)if(g.st!=1&&!g.food&&!TY[g.t].fixed&&astar(g.g,pos,ALG[2]).path.length-1<=n+TY[g.t].hear){g.st=2;g.seen=[...pos]}
 }
 
 // Turnos
 function step(msg,pos,n){
  if(S.over)return;
- S.turn++;S.aim=false;S.ping=null;S.msg=msg||'';
+ S.turn++;S.aim=false;S.shove=0;S.ping=null;S.hit=0;S.msg=msg||'';
  if(pos)noise(pos,n);
- if(!S.has&&eq(S.p,RELIC)){S.has=true;S.msg='Relíquia roubada! Corra para a saída 🚪.'}
- if(eq(S.p,EXIT)){if(S.has){S.over=1;return draw()}S.msg='A saída só abre com a relíquia.'}
- S.G.forEach(guardTurn);draw();
+ S.smoke.forEach((v,k)=>v>1?S.smoke.set(k,v-1):S.smoke.delete(k));S.clock=S.clock.filter(q=>--q[2]>0||(noise([q[0],q[1]],9),S.msg='O despertador tocou! â°',0));
+ if(!S.has&&eq(S.p,RELIC)){S.has=true;S.msg='RelÃ­quia roubada! Corra para a saÃ­da ðŸšª.'}
+ if(eq(S.p,EXIT)){if(S.has){S.over=1;return draw()}S.msg='A saÃ­da sÃ³ abre com a relÃ­quia.'}
+ S.G.forEach(guardTurn);S.gd=0;S.trail.unshift([...S.p]);S.trail.length=Math.min(S.trail.length,12);draw();
 }
 function go(m){
  if(S.over)return;
  const[dr,dc]=D[m];let r=S.p[0],c=S.p[1];
- if(S.aim){ // moeda: cai até 4 casas na direção escolhida e faz barulho
-  let k=0;while(k<4&&!wall(r+dr,c+dc)){r+=dr;c+=dc;k++}
-  if(!k)return;
-  S.coins--;return step('Moeda lançada! 🪙',[r,c],4);
- }
+ if(S.aim)return use(m);
+ if(S.shove)return push(m);
  r+=dr;c+=dc;
  if(wall(r,c))return;
+ const tg=S.G.find(g=>eq(g.g,[r,c]));if(tg)return hit(tg);
  S.p=[r,c];
- GL.has(r*W+c)?step('Cacos de vidro! Barulho! 🔊',[r,c],6):step();
+ GL.has(r*W+c)?step('Cacos de vidro! Barulho! ðŸ”Š',[r,c],6):step();
 }
-function act(k){
- if(k=='v'){dbg=!dbg;draw()}
- else if(k=='r')init(S.lv);
- else if(k=='n'){if(S.over>0)init((S.lv+1)%LV.length)}
- else if(k=='e'){if(!S.over){S.msg=S.coins?'':'Sem moedas.';if(S.coins)S.aim=!S.aim;draw()}}
- else if(k=='g'){AI=(AI+1)%ALG.length;S.G.forEach(plan);draw()}
- else if(k=='m'){CM=(CM+1)%4;buildCost();S.G.forEach(plan);draw()}
- else if(k=='h'){heat=!heat;draw()}
- else if(k=='u'){gps=!gps;draw()}
- else if(k=='p'){IG=(IG+1)%(S.G.length+1);IT=1e9;draw()}
- else if(LV[k-1])init(k-1);
- else step();
+// Ferramentas: 0 moeda, 1 carne, 2 dardo, 3 Ã³leo
+function use(m){
+ const[dr,dc]=D[m],t=S.tl;let r=S.p[0],c=S.p[1],k=0;
+ if(!S.kit[t])return;
+ if(t==3){if(wall(r+dr,c+dc))return;S.oil.add((r+dr)*W+c+dc);S.kit[3]--;return step('Ã“leo derramado ðŸ›¢ï¸')}
+ if(t==8){let g=null;for(let i=1;i<7&&!g;i++){const a=r+dr*i,b=c+dc*i;if(wall(a,b))break;g=S.G.find(q=>q.g[0]==a&&q.g[1]==b)}S.kit[8]--;if(!g)return step('O shuriken errou.');const d=g.st!=1||g.stun>0?2:1;g.hp-=d;if(g.hp<1){S.G=S.G.filter(q=>q!==g);IG=0;return step('Shuriken certeiro! Guarda derrubado ðŸŒŸ')}g.st=2;g.seen=[...S.p];g.sus=3;g.f=fd(g.g,S.p);return step('Shuriken acertou! -'+d+' ðŸŒŸ')}
+ if(t==7){if(wall(r+dr,c+dc))return;S.trap.add((r+dr)*W+c+dc);S.kit[7]--;return step('Armadilha armada ðŸª¤')}
+ if(t==2){let g=null;for(let i=1;i<6&&!g;i++){const a=r+dr*i,b=c+dc*i;if(wall(a,b))break;g=S.G.find(q=>q.g[0]==a&&q.g[1]==b)}
+  S.kit[2]--;if(g)g.stun=TY[g.t].res?3:6;return step(g?'Dardo acertou! ðŸ’¤':'O dardo errou.')}
+ while(k<4&&!wall(r+dr,c+dc)){r+=dr;c+=dc;k++}
+ if(!k)return;
+ S.kit[t]--;
+ if(t==1){S.food=[r,c];S.G.forEach(g=>{if(TY[g.t].eat&&astar(g.g,[r,c],ALG[2]).path.length-1<=9){g.st=2;g.seen=[r,c];g.food=true}});return step('Carne lanÃ§ada ðŸ–')}
+ if(t==4){for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(!wall(r+a,c+b))S.smoke.set((r+a)*W+c+b,6);return step('Bomba de fumaÃ§a! ðŸ’¨')}
+ if(t==5){S.clock.push([r,c,3]);return step('Despertador armado â°')}
+ if(t==6){S.G.forEach(g=>{if(astar(g.g,[r,c],ALG[2]).path.length-1<=2)g.stun=Math.max(g.stun,FL[g.t])});return step('Granada de luz! ðŸ’¥')}
+ return step('Moeda lanÃ§ada! ðŸª™',[r,c],4);
 }
-function init(i=0){
- const L=LV[i];MAP=L.m;GL=new Set();IG=0;LAY=[];(L.z||[]).forEach(([r,c,a,b,d])=>LAY[r*W+c]=[a,b,d]);buildCost();
- MAP.forEach((s,r)=>[...s].forEach((ch,c)=>{if(ch=='P')START=[r,c];if(ch=='R')RELIC=[r,c];if(ch=='E')EXIT=[r,c];if(ch=='g')GL.add(r*W+c)}));
- S={lv:i,p:[...START],has:false,turn:0,over:0,msg:'',coins:L.c,aim:false,ping:null,
-  G:L.g.map(([t,a,b])=>({t,g:[...a],pt:[a,b],st:0,pi:1,seen:null,tgt:b,path:[],ex:[]}))};
- S.G.forEach(g=>think(g));draw();
-}
-
-// Desenho
-const cell= (r,c,f)=>{x.fiilstale=f; fillreactc(c*T,r*T,T,T)};
+// EmpurrÃ£o: joga o guarda vizinho 2 casas; parede = 1 de dano; Ã³leo, armadilha e vidro entram em cena
+function push(m){
+ const[dr,dc]=D[m],g=S.G.find(q=>q.g[0]==S.p[0]+dr&&q.g[1]==S.p[1]+dc);
+ if(!g){S.shove=0;S.msg='NÃ£o hÃ¡ guarda nessa direÃ§Ã£o.';return draw()}
  
-
-// Máquina de estados de cada guarda: 0 patrulha, 1 perseguição, 2 busca
+ let n=0;
+ for(let i=0;i<(TY[g.t].res?1:2);i++){const r=g.g[0]+dr,c=g.g[1]+dc;if(wall(r,c)||S.G.some(q=>q!==g&&eq(q.g,[r,c])))break;g.g=[r,c];n++;const k=r*W+c;
+  if(S.oil.has(k)){S.oil.delete(k);g.stun=Math.max(g.stun,3)}
+  if(S.trap.has(k)){S.trap.delete(k);g.hp-=2;g.stun=Math.max(g.stun,3)}
+  if(GL.has(k))noise([r,c],6)}
+ if(n<(TY[g.t].res?1:2)){g.hp-=1;g.stun=Math.max(g.stun,2)}
+ if(g.hp<1){S.G=S.G.filter(q=>q!==g);IG=0;return step('Guarda derrubado! ðŸ’¥')}
+ g.st=1;g.seen=[...S.p];step(n<2?'EmpurrÃ£o! Bateu na parede (-1)':'EmpurrÃ£o!');
+}
+// Corpo a corpo: 1 de dano; 3 se o guarda nÃ£o viu vocÃª ou estÃ¡ dormindo (golpe furtivo)
+function hitOld(g){
+ const d=g.st!=1||g.stun>0?3:1;g.hp-=d;
+ if(g.hp<1){S.G=S.G.filter(q=>q!==g);IG=0;return step('Guarda derrubado! -'+d)}
+ g.st=1;g.stun=0;g.seen=[...S.p];step((d>1?'Golpe furtivo! -':'VocÃª bateu! -')+d);
+}
+// ===== IA v3: cones de visÃ£o, suspeita gradual, memÃ³ria, busca aleatÃ³ria e golpes telegrafados (substitui as versÃµes *Old) =====
+let SEED=null,RS=1;
+function rnd(){RS=(RS*1664525+1013904223)>>>0;return RS/4294967296}
+const fd=(a,b)=>{const r=b[0]-a[0],c=b[1]-a[1];return Math.abs(r)>=Math.abs(c)?(r<0?0:1):(c<0?2:3)};
+function near(p,lo=2,hi=4){const ds={},q=[p];ds[p[0]*W+p[1]]=0;
+ while(q.length){const[r,c]=q.shift(),k=ds[r*W+c];if(k>=hi)continue;for(const[a,b]of D){const rr=r+a,cc=c+b;if(!wall(rr,cc)&&ds[rr*W+cc]===undefined){ds[rr*W+cc]=k+1;q.push([rr,cc])}}}
+ const o=[];for(const k in ds)if(ds[k]>=lo)o.push([k/W|0,k%W]);return o.length?o[rnd()*o.length|0]:p}
+// Barulho: quem ouve vai conferir, mas nem sempre acerta o lugar exato
+function noise(pos,n){
+ S.ping=pos;
+ for(const g of S.G)if(g.st!=1&&!g.food&&!TY[g.t].fixed&&astar(g.g,pos,ALG[2]).path.length-1<=n+TY[g.t].hear){
+  let q=pos;if(rnd()<.5){const o=D.map(([a,b])=>[pos[0]+a,pos[1]+b]).filter(p=>!wall(p[0],p[1]));if(o.length)q=o[rnd()*o.length|0]}
+  g.st=2;g.seen=q;g.sus=Math.max(g.sus,1);g.srch=1;g.w=0;g.f=fd(g.g,q)}
+}
+// MÃ¡quina de estados v3: percepÃ§Ã£o limitada, suspeita, memÃ³ria e busca
 function think(g){
- const P=S.p,sees=los(g.g,TY[g.t].sight).some(t=>eq(t,P));
- if(sees){g.st=1;g.seen=[...P]}               // avistou: persegue e guarda onde viu
- else if(g.st==1)g.st=2;                       // perdeu de vista: busca
- else if(g.st==2&&eq(g.g,g.seen))g.st=0;       // chegou lá sem achar: volta a patrulhar
- if(g.st==0&&eq(g.g,g.pt[g.pi]))g.pi=1-g.pi;   // chegou ao ponto: vai ao outro
- g.tgt=g.st==1?P:g.st==2?g.seen:g.pt[g.pi];
- plan(g);const s=ST[AI]||(ST[AI]={e:0,m:0,n:0});s.e+=g.res.ex.length;s.m+=g.res.ms;s.n++;
-}
-// Custo de entrar numa casa: (terreno + 0,5 · sensores) × (1 + 0,5 · visitantes). CO é o modelo dos guardas e FULL é o custo real (C3)
-function buildCost(){CO=[];FULL=[];for(let k=0;k<W*H;k++){const[a,b,d]=LAY[k]||[0,0,0];FULL[k]=(TER[a]+.5*b)*(1+.5*d);CO[k]=(TER[CM>0?a:0]+(CM>1?.5*b:0))*(1+(CM>2?.5*d:0))}}
-function plan(g){const r=astar(g.g,g.tgt);g.path=[...r.path];g.ex=r.ex;g.res=r;IT=1e9;g.real=r.path.slice(1).reduce((s,[a,b])=>s+FULL[a*W+b],0)}
-// OPEN e CLOSED após i iterações do A* (como nas figuras do relatório da Aula 26)
-function snap(l,i){const cl=new Set(),op=new Map();for(let j=0;j<i;j++){const e=l[j];cl.add(e.n[0]*W+e.n[1]);e.ch.forEach(([r,c,g,f])=>op.set(r*W+c,[g,f]))}cl.forEach(k=>op.delete(k));return{cl,op}}
-const dot=(k,f)=>{x.fillStyle=f;x.beginPath();x.arc((k%W)*T+T/2,(k/W|0)*T+T/2,T*.2,0,7);x.fill()};
-// Piso (tinta e símbolo), sensores 📹, visitantes 👥 e mapa de custos (tecla H)
-function terr(){
- LAY.forEach(([a,b,d],k)=>{const r=k/W|0,c=k%W;
-  if(a){cell(r,c,['','rgba(150,60,70,.38)','rgba(60,140,220,.42)','rgba(222,190,90,.6)'][a]);x.fillStyle='#0009';em(' ▤≈∴'[a],r,c,16,0,12)}
-  if(b)em('📹',r,c,13,-14,-14);if(d)em('👥',r,c,13,14,-14)});
- if(heat)for(let r=0;r<H;r++)for(let c=0;c<W;c++){const v=CO[r*W+c];if(wall(r,c)||v<=1)continue;
-  x.globalAlpha=Math.min(.7,(v-1)/8);cell(r,c,'#e5484d');x.globalAlpha=1;
-  x.fillStyle='#111';x.font='600 12px '+FF;x.fillText(+v.toFixed(1),c*T+T/2,r*T+T-9)}
-}
-// GPS do ladrão (tecla U) e inspetor do A* (tecla P)
-function over(){
- if(gps){ // custo = (terreno + 0,5 · guardas que veem a casa) × (1 + 0,5 · ruído do vidro), recalculado a cada turno
-  const v=[],co=[];S.G.forEach(g=>los(g.g,TY[g.t].sight).forEach(([r,c])=>v[r*W+c]=(v[r*W+c]||0)+1));
-  for(let k=0;k<W*H;k++)co[k]=(TER[(LAY[k]||[0])[0]]+.5*(v[k]||0))*(1+(GL.has(k)?1.5:0));
-  GP=astar(S.p,S.has?EXIT:RELIC,ALG[0],co);
-  x.setLineDash([8,6]);x.lineWidth=5;x.strokeStyle='#14a05a';x.beginPath();
-  GP.path.forEach(([r,c],i)=>x[i?'lineTo':'moveTo'](c*T+T/2,r*T+T/2));x.stroke();x.setLineDash([]);
+ const P=S.p,ty=TY[g.t],d=Math.abs(g.g[0]-P[0])+Math.abs(g.g[1]-P[1]);
+ const see=!g.food&&los(g.g,ty.sight,ty.smell,g.f,ty.fov).some(t=>eq(t,P)),sniff=ty.sniff&&!g.food&&d<=3;
+ if(ty.alarm&&!g.food){const f=S.G.find(q=>q!==g&&q.stun>0&&los(g.g,ty.sight,ty.smell,g.f,ty.fov).some(t=>eq(t,q.g)));if(f){f.stun=0;noise(f.g,6);S.msg='Um guarda acordou o colega! Alarme!'}}
+ if(see||sniff){
+  g.sus=Math.min(4,g.sus+(d<=2?4:d<=4?2:1));g.lost=0;
+  if(g.sus>=3){ // reconheceu o ninja
+   if(g.st!=1){g.rx=ty.rx;if(ty.alarm){noise(P,6);S.msg='Alarme! Os guardas prÃ³ximos foram avisados.'}}
+   if(g.seen&&g.st==1)g.pd=[Math.sign(P[0]-g.seen[0]),Math.sign(P[1]-g.seen[1])];
+   g.st=1;g.w=0;g.srch=ty.srch;g.seen=[...P]}
+  else{if(g.st==0)g.st=2;g.seen=[...P];g.w=0;g.srch=1} // desconfiado: vai conferir
+ }else{
+  g.sus=Math.max(0,g.sus-1);
+  if(g.st==1&&++g.lost>ty.mem){g.st=2;g.w=0;const q=g.pd&&[g.seen[0]+g.pd[0]*2,g.seen[1]+g.pd[1]*2];if(q&&!wall(q[0],q[1]))g.seen=q} // perdeu de vista: chuta para onde o ninja ia
+  else if(g.st==2)g.lost++;
  }
- const g=S.G[IG-1];if(!g)return;
- const l=g.res.lg;IT=Math.max(1,Math.min(IT,l.length));
- const{cl,op}=snap(l,IT),e=l[IT-1];
- cl.forEach(k=>dot(k,'#e5484d')); // nós fechados
- op.forEach(([,f],k)=>{dot(k,'#8a8fa0');x.fillStyle='#111';x.font='600 11px '+FF;x.fillText(+f.toFixed(1),(k%W)*T+T/2+14,(k/W|0)*T+T/2-14)}); // abertos, com f
- x.strokeStyle='#111';x.lineWidth=3;x.beginPath();x.arc(e.n[1]*T+T/2,e.n[0]*T+T/2,T*.3,0,7);x.stroke(); // nó removido de OPEN
- if(IT==l.length){x.strokeStyle='#1d7fe0';x.lineWidth=5;x.beginPath();g.res.path.forEach(([r,c],i)=>x[i?'lineTo':'moveTo'](c*T+T/2,r*T+T/2));x.stroke()}
-}
-// Painel do laboratório: algoritmo, modelo de custo, métricas por guarda e inspetor
-function lab(){
- const g=S.G[IG-1],A=ALG[AI],f=v=>v.toFixed(1);
- let h=`<b>Algoritmo dos guardas:</b> ${A.n} (<kbd>G</kbd> troca)<br><b>Modelo de custo:</b> ${MODEL[CM]} (<kbd>M</kbd> troca)<small>Custo de entrar numa casa: (terreno + 0,5 · sensores) × (1 + 0,5 · visitantes). Piso: ▤ tapete 2, ≈ molhado 3,5, ∴ areia 5. 📹 sensores e 👥 visitantes encarecem a casa. <kbd>H</kbd> mostra os custos, <kbd>U</kbd> liga o GPS do ladrão, <kbd>P</kbd> abre o inspetor do A* de cada guarda.</small>`;
- h+=S.G.map(q=>`<small>${TY[q.t].e} ${q.res.path.length-1} passos, custo ${f(q.res.cost)}, custo real ${f(q.real)}, ${q.res.ex.length} nós, ${q.res.ms.toFixed(2)} ms</small>`).join('');
- h+='<small>'+Object.keys(ST).map(i=>`${ALG[i].n}: ${(ST[i].e/ST[i].n).toFixed(1)} nós e ${(ST[i].m/ST[i].n).toFixed(2)} ms por decisão`).join('<br>')+'</small>';
- if(gps&&GP)h+=`<small>GPS: ${GP.path.length-1} passos, custo ${f(GP.cost)}. Ele não prevê o movimento dos guardas.</small>`;
- if(g){const l=g.res.lg,e=l[IT-1],{cl,op}=snap(l,IT),o=[...op].sort((a,b)=>a[1][1]-b[1][1]).slice(0,5);
-  h+=`<hr><b>Inspetor do A*: ${TY[g.t].nome}</b><br>Iteração ${IT} de ${l.length}: removido (${e.n}) com f = ${f(e.g)} + ${f(e.h)} = ${f(e.g+e.h)}<small>OPEN, menor f primeiro: ${o.map(([k,[,ff]])=>`(${k/W|0},${k%W}) f=${f(ff)}`).join(', ')||'vazia'}<br>OPEN tem ${op.size} nós e CLOSED tem ${cl.size}.</small>`}
- $('lab').innerHTML=h;
- const s=$('it');s.hidden=!g;if(g){s.max=g.res.lg.length;s.value=IT}
+ if(ty.sniff&&g.st==2&&!see&&g.lost<=6){const t=S.trail.slice(2).find(p=>!eq(p,g.g)&&astar(g.g,p,ALG[2]).path.length-1<=6);if(t)g.seen=[...t]} // o cÃ£o segue o rastro
+ if(g.st==2&&eq(g.g,g.seen)){if(++g.w>ty.wait){if(g.srch>0&&rnd()<.8){g.srch--;g.seen=near(g.g);g.w=0}else{g.st=0;g.w=0;g.sus=0}}else g.f=(g.f+1)%4} // olha ao redor, procura por perto, desiste
+ if(g.st==0&&eq(g.g,g.tp)){const o=g.pts.filter(p=>!eq(p,g.tp));if(o.length)g.tp=o[rnd()*o.length|0];g.pi=g.pts.findIndex(p=>eq(p,g.tp));if(rnd()<.3)g.idle=1+(rnd()*3|0)}
+ g.tgt=g.st==1?(see||sniff?P:g.seen):g.st==2?g.seen:g.tp;
+ plan(g);const s=ST[AI]||(ST[AI]={e:0,m:0,n:0});s.e+=g.res.ex.length;s.m+=g.res.ms;s.n++;
 }
 function guardTurn(g){
  if(S.over)return;
+ if(g.stun>0){g.stun--;return}
+ const ty=TY[g.t],adj=()=>Math.abs(g.g[0]-S.p[0])+Math.abs(g.g[1]-S.p[1])==1;
  think(g);
- for(let i=g.st==1?TY[g.t].spd:1;i>0&&g.path.length>1;i--){g.g=g.path[1];g.path.shift()}
- if(Math.abs(g.g[0]-S.p[0])+Math.abs(g.g[1]-S.p[1])<2)S.over=-1; // casa vizinha: capturado
+ if(g.atk){ // golpe preparado no turno anterior: cai agora, se o ninja ainda estiver ao lado
+  g.atk=0;
+  
+  if(adj()&&ty.dmg){
+   if(S.gd&&!ty.slam){g.stun=2;g.hp-=1;S.msg='Defesa perfeita! Contra-ataque!';if(g.hp<1){S.G=S.G.filter(q=>q!==g);IG=0}}
+   else if(rnd()<.25)S.msg='VocÃª se esquivou do golpe!';
+   else{S.hp-=ty.dmg;S.hit=1;S.msg='VocÃª apanhou! -'+ty.dmg;if(S.hp<1)S.over=-1}
+  }else if(ty.dmg)S.msg='O golpe pegou sÃ³ ar.';
+  return}
+ if(g.rx>0){g.rx--;g.f=fd(g.g,g.seen||S.p);return}
+ if(g.st==0&&g.idle>0){g.idle--;g.f=(g.f+1)%4;return}
+ if(ty.fixed){if(S.turn%2==0)g.f=(g.f+1)%4;return}
+ if(!(ty.slow&&S.turn%2))for(let i=g.st==1?ty.spd:1;i>0&&g.path.length>1;i--){
+  if(eq(g.path[1],S.p))break;
+  g.f=fd(g.g,g.path[1]);g.g=g.path[1];g.path.shift();const k=g.g[0]*W+g.g[1];
+  if(S.oil.has(k)&&!ty.res){S.oil.delete(k);g.stun=3;S.msg='Um guarda escorregou no Ã³leo!';break}
+  if(S.trap.has(k)){S.trap.delete(k);g.hp-=2;g.stun=Math.max(g.stun,ty.res?1:3);S.msg='Armadilha! Um guarda se feriu.';if(g.hp<1){S.G=S.G.filter(q=>q!==g);IG=0;return}break}
+  if(g.food&&eq(g.g,g.seen)){g.stun=4;g.food=false;S.food=null;break}}
+ if(g.stun<1&&ty.dmg&&g.st==1&&adj()){if(rnd()<(ty.quick||.25)){g.atk=1;guardTurn(g);S.msg='Golpe rÃ¡pido! '+S.msg;return}g.atk=1;S.msg='O guarda prepara o golpe! âš”ï¸'}
 }
-
-// Barulho: guardas que não perseguem e estão perto (distância do caminho A*) vão investigar
-function noise(pos,n){
- S.ping=pos;
- for(const g of S.G)if(g.st!=1&&astar(g.g,pos,ALG[2]).path.length-1<=n+TY[g.t].hear){g.st=2;g.seen=[...pos]}
-}
-
-// Turnos
-function step(msg,pos,n){
- if(S.over)return;
- S.turn++;S.aim=false;S.ping=null;S.msg=msg||'';
- if(pos)noise(pos,n);
- if(!S.has&&eq(S.p,RELIC)){S.has=true;S.msg='Relíquia roubada! Corra para a saída 🚪.'}
- if(eq(S.p,EXIT)){if(S.has){S.over=1;return draw()}S.msg='A saída só abre com a relíquia.'}
- S.G.forEach(guardTurn);draw();
-}
-function go(m){
- if(S.over)return;
- const[dr,dc]=D[m];let r=S.p[0],c=S.p[1];
- if(S.aim){ // moeda: cai até 4 casas na direção escolhida e faz barulho
-  let k=0;while(k<4&&!wall(r+dr,c+dc)){r+=dr;c+=dc;k++}
-  if(!k)return;
-  S.coins--;return step('Moeda lançada! 🪙',[r,c],4);
- }
- r+=dr;c+=dc;
- if(wall(r,c))return;
- S.p=[r,c];
- GL.has(r*W+c)?step('Cacos de vidro! Barulho! 🔊',[r,c],6):step();
+// Katana: 2 de dano; pelas costas 3; guarda desatento ou dormindo 4; crÃ­tico (25%) +1 e atordoa; armadura corta o golpe de frente
+function hit(g){
+ const ty=TY[g.t],lado=D[g.f][0]*(S.p[0]-g.g[0])+D[g.f][1]*(S.p[1]-g.g[1]),atras=lado<0,furtivo=g.st!=1||g.stun>0,crit=rnd()<.25;
+ let d=furtivo?4:atras?3:ty.armor&&lado>0?1:2;if(crit)d++;
+ g.hp-=d;
+ if(g.hp<1){S.G=S.G.filter(q=>q!==g);IG=0;return step((furtivo?'Golpe furtivo! ':crit?'Golpe crÃ­tico! ':'Katana! ')+'Guarda derrubado (-'+d+')')}
+ g.st=1;g.seen=[...S.p];g.sus=4;g.stun=crit?1:0;g.rx=0;g.f=fd(g.g,S.p);
+ step((furtivo?'Golpe furtivo! ':atras?'Pelas costas! ':crit?'CrÃ­tico! ':ty.armor&&lado>0?'A armadura segurou! ':'Katana! ')+'-'+d)
 }
 function act(k){
  if(k=='v'){dbg=!dbg;draw()}
  else if(k=='r')init(S.lv);
  else if(k=='n'){if(S.over>0)init((S.lv+1)%LV.length)}
- else if(k=='e'){if(!S.over){S.msg=S.coins?'':'Sem moedas.';if(S.coins)S.aim=!S.aim;draw()}}
+ else if(k=='e'){if(!S.over){S.msg=S.kit[S.tl]?'':'Acabou esta ferramenta (Q troca).';if(S.kit[S.tl])S.aim=!S.aim;S.shove=0;draw()}}
+ else if(k=='q'){let n=0;do S.tl=(S.tl+1)%TL.length;while(!S.kit[S.tl]&&++n<TL.length);S.aim=false;S.shove=0;S.msg='';draw()}
+ else if(k=='f'){if(!S.over){S.shove=!S.shove;S.aim=false;S.msg='';draw()}}
+ else if(k=='x'){if(!S.over){S.gd=1;step('Postura de defesa ðŸ›¡ï¸')}}
  else if(k=='g'){AI=(AI+1)%ALG.length;S.G.forEach(plan);draw()}
  else if(k=='m'){CM=(CM+1)%4;buildCost();S.G.forEach(plan);draw()}
  else if(k=='h'){heat=!heat;draw()}
  else if(k=='u'){gps=!gps;draw()}
  else if(k=='p'){IG=(IG+1)%(S.G.length+1);IT=1e9;draw()}
- else if(LV[k-1])init(k-1);
+ else if(LV[(k=='0'?10:k)-1])init((k=='0'?10:k)-1);
  else step();
 }
 function init(i=0){
- const L=LV[i];MAP=L.m;GL=new Set();IG=0;LAY=[];(L.z||[]).forEach(([r,c,a,b,d])=>LAY[r*W+c]=[a,b,d]);buildCost();
+ const L=LV[i];MAP=L.m;GL=new Set();IG=0;LAY=[];(L.z||[]).forEach(([r,c,a,b,d])=>LAY[r*W+c]=[a,b,d]);buildCost();RS=SEED||(Math.random()*4294967296)>>>0;
  MAP.forEach((s,r)=>[...s].forEach((ch,c)=>{if(ch=='P')START=[r,c];if(ch=='R')RELIC=[r,c];if(ch=='E')EXIT=[r,c];if(ch=='g')GL.add(r*W+c)}));
- S={lv:i,p:[...START],has:false,turn:0,over:0,msg:'',coins:L.c,aim:false,ping:null,
-  G:L.g.map(([t,a,b])=>({t,g:[...a],pt:[a,b],st:0,pi:1,seen:null,tgt:b,path:[],ex:[]}))};
- S.G.forEach(g=>think(g));draw();
+ S={lv:i,p:[...START],has:false,turn:0,over:0,msg:'',hp:5,kit:[...(L.k||[L.c,0,0,0]),...(XK[i]||[0,0,0,0])],tl:0,oil:new Set(),smoke:new Map(),trap:new Set(),clock:[],shove:0,gd:0,trail:[],seed:RS,food:null,hit:0,aim:false,ping:null,
+  G:L.g.map(([t,a,b])=>({t,g:[...a],pt:[a,b],st:0,pi:1,seen:null,tgt:b,path:[],ex:[],hp:TY[t].hp,stun:0,w:0,f:0,sus:0,rx:0,idle:0,atk:0,srch:0,lost:0,pts:[a,b],tp:b}))};
+ S.G.forEach(g=>{g.f=fd(g.g,g.tp);if(!TY[g.t].fixed)g.pts.push(...[near(g.pt[0],4,9),near(g.pt[1],4,9)].filter(p=>Math.abs(p[0]-START[0])+Math.abs(p[1]-START[1])>6))});S.G.forEach(g=>think(g));draw();
 }
 
 // Desenho
 const cell=(r,c,f)=>{x.fillStyle=f;x.fillRect(c*T,r*T,T,T)};
 const em=(ch,r,c,s=30,dx=0,dy=0)=>{x.font=s+'px serif';x.fillText(ch,c*T+T/2+dx,r*T+T/2+dy)};
-const tn=g=>g.st==1?'jogador':g.st==2?'último ponto visto ou barulho':'ponto de patrulha '+'AB'[g.pi];
+const tn=g=>g.st==1?'jogador':g.st==2?'Ãºltimo ponto visto ou barulho':'ponto de patrulha '+'ABCD'[g.pi];
 function draw(){
  for(let r=0;r<H;r++)for(let c=0;c<W;c++){
   if(wall(r,c)){cell(r,c,'#2b2940');x.fillStyle='#383554';x.fillRect(c*T+3,r*T+3,T-6,T-6)}
   else cell(r,c,(r+c)%2?'#cdd3da':'#c4cbd3');
  }
  cell(EXIT[0],EXIT[1],'#a9d8bd');terr();
- GL.forEach(k=>{const r=k/W|0,c=k%W;cell(r,c,'rgba(110,190,240,.4)');x.fillStyle='#2f8fd0';em('✦',r,c,22,-9,-6);em('✧',r,c,18,9,8)});
- S.G.forEach(g=>los(g.g,TY[g.t].sight).forEach(([r,c])=>cell(r,c,'rgba(229,72,77,.26)'))); // zona vista
+ GL.forEach(k=>{const r=k/W|0,c=k%W;cell(r,c,'rgba(110,190,240,.4)');x.fillStyle='#2f8fd0';em('âœ¦',r,c,22,-9,-6);em('âœ§',r,c,18,9,8)});
+ S.G.forEach(g=>g.stun>0||los(g.g,TY[g.t].sight,TY[g.t].smell,g.f,TY[g.t].fov).forEach(([r,c])=>cell(r,c,'rgba(229,72,77,.26)'))); // zona vista
  if(dbg)S.G.forEach(g=>{const k=TY[g.t].c;
-  x.globalAlpha=.16;g.ex.forEach(([r,c])=>cell(r,c,k));x.globalAlpha=1;           // nós explorados pelo A*
+  x.globalAlpha=.16;g.ex.forEach(([r,c])=>cell(r,c,k));x.globalAlpha=1;           // nÃ³s explorados pelo A*
   x.lineWidth=4;x.lineJoin='round';x.strokeStyle=k;x.beginPath();
   g.path.forEach(([r,c],i)=>x[i?'lineTo':'moveTo'](c*T+T/2,r*T+T/2));x.stroke();    // rota
   x.strokeStyle=COL[g.st];x.beginPath();x.arc(g.tgt[1]*T+T/2,g.tgt[0]*T+T/2,T*.38,0,7);x.stroke(); // destino
   x.fillStyle=k;x.font='600 14px '+FF;g.pt.forEach(([r,c],i)=>x.fillText('AB'[i],c*T+9,r*T+10));
  });
- over();em('🚪',EXIT[0],EXIT[1]);
- if(!S.has)em('🏺',RELIC[0],RELIC[1]);
+ over();em('ðŸšª',EXIT[0],EXIT[1]);
+ if(!S.has)em('ðŸº',RELIC[0],RELIC[1]);
+ if(S.food)em('ðŸ–',S.food[0],S.food[1],22);S.oil.forEach(k=>em('ðŸ›¢ï¸',k/W|0,k%W,22));S.trap.forEach(k=>em('ðŸª¤',k/W|0,k%W,22));S.smoke.forEach((v,k)=>cell(k/W|0,k%W,'rgba(120,125,140,'+(.25+.08*v)+')'));S.clock.forEach(q=>em('â°',q[0],q[1],22));
  S.G.forEach(g=>{x.strokeStyle=COL[g.st];x.lineWidth=4;x.beginPath();x.arc(g.g[1]*T+T/2,g.g[0]*T+T/2,T*.44,0,7);x.stroke();
-  em(TY[g.t].e,g.g[0],g.g[1]);if(g.st)em(g.st==1?'❗':'❓',g.g[0],g.g[1],20,14,-18)});
- em('🥷',S.p[0],S.p[1]);
- if(S.has)em('🏺',S.p[0],S.p[1],16,13,-13);
- if(S.ping){const[r,c]=S.ping;x.strokeStyle='#e8a317';x.lineWidth=3;[.5,.9].forEach(k=>{x.beginPath();x.arc(c*T+T/2,r*T+T/2,T*k,0,7);x.stroke()});em('🔊',r,c,18,0,-24)}
+  em(TY[g.t].e,g.g[0],g.g[1]);if(g.st)em(g.st==1?'â—':'â“',g.g[0],g.g[1],20,14,-18);if(g.stun>0)em('ðŸ’¤',g.g[0],g.g[1],18,-14,-16);if(g.atk)em('âš”ï¸',g.g[0],g.g[1],18,14,-30);if(g.sus>0){x.fillStyle=g.sus>=3?'#e5484d':'#e8a317';x.fillRect(g.g[1]*T+6,g.g[0]*T+2,g.sus*8,4)}x.fillStyle='#000a';x.font='700 11px '+FF;x.fillText('â™¥'+g.hp,g.g[1]*T+10,g.g[0]*T+T-8)});
+ if(S.hit)cell(S.p[0],S.p[1],'rgba(229,72,77,.55)');em('ðŸ¥·',S.p[0],S.p[1]);
+ if(S.has)em('ðŸº',S.p[0],S.p[1],16,13,-13);
+ if(S.ping){const[r,c]=S.ping;x.strokeStyle='#e8a317';x.lineWidth=3;[.5,.9].forEach(k=>{x.beginPath();x.arc(c*T+T/2,r*T+T/2,T*k,0,7);x.stroke()});em('ðŸ”Š',r,c,18,0,-24)}
  if(S.over){
   const w=W*T,h=H*T,last=S.lv==LV.length-1;x.fillStyle='rgba(8,8,16,.7)';x.fillRect(0,0,w,h);
   x.fillStyle='#fff';x.font='600 44px '+FF;
-  x.fillText(S.over<0?'🚨 Capturado!':last?'🏆 Museu esvaziado!':'🏆 Nível concluído!',w/2,h/2-16);
-  x.font='22px '+FF;x.fillText(`Turnos: ${S.turn}. ${S.over<0?'Clique ou pressione R para tentar de novo.':last?'Clique ou pressione N para recomeçar.':'Clique ou pressione N para o próximo nível.'}`,w/2,h/2+32);
+  x.fillText(S.over<0?'ðŸš¨ Capturado!':last?'ðŸ† Museu esvaziado!':'ðŸ† NÃ­vel concluÃ­do!',w/2,h/2-16);
+  x.font='22px '+FF;x.fillText(`Turnos: ${S.turn}. ${S.over<0?'Clique ou pressione R para tentar de novo.':last?'Clique ou pressione N para recomeÃ§ar.':'Clique ou pressione N para o prÃ³ximo nÃ­vel.'}`,w/2,h/2+32);
  }
- $('hud').innerHTML=`<b>Nível ${S.lv+1} de ${LV.length}</b>, ${LV[S.lv].n}<br>Turno <b>${S.turn}</b>, moedas 🪙 <b>${S.coins}</b>, relíquia <b>${S.has?'na mochila':'no museu'}</b><br>${S.msg||(S.aim?'Escolha a direção do arremesso (alcance de 4 casas).':S.has?'Leve a relíquia até a saída 🚪.':'Pegue a relíquia 🏺.')}<small>Setas ou WASD movem. <kbd>Espaço</kbd> espera. <kbd>E</kbd> lança uma moeda (depois escolha a direção). <kbd>V</kbd> mostra a IA. <kbd>R</kbd> reinicia o nível. <kbd>1</kbd> a <kbd>4</kbd> trocam de nível. A zona vermelha é o que os guardas enxergam agora. Pisar no vidro faz barulho, e os guardas próximos vão investigar.</small>`;
- $('ai').innerHTML=S.G.map(g=>`<div class="gd"><i style="background:${COL[g.st]}"></i>${TY[g.t].e} <b>${TY[g.t].nome}</b>: ${NAMES[g.st]}${dbg?`<small>Destino: ${tn(g)} (linha ${g.tgt[0]}, coluna ${g.tgt[1]}). Rota A*: ${Math.max(g.path.length-1,0)} passos, ${g.ex.length} nós explorados.</small>`:''}</div>`).join('')+(dbg?'<small>Avistou o jogador: Perseguição. Perdeu de vista ou ouviu barulho: Busca. Chegou lá sem achar ninguém: Patrulha. No mapa, a linha colorida é a rota do A*, o círculo é o destino e a cor clara marca os nós explorados.</small>':'<small>Pressione <kbd>V</kbd> para ver estado, destino e rota de cada guarda.</small>');lab();
+ $('lvs').value=S.lv;$('hud').innerHTML=`<b>NÃ­vel ${S.lv+1} de ${LV.length}</b>, ${LV[S.lv].n}<br>Turno <b>${S.turn}</b> (semente ${S.seed}), vida <b>${'â™¥'.repeat(Math.max(S.hp,0))}</b>, em uso <b>${TL[S.tl]}</b> (${S.kit.map((n,i)=>TL[i]+n).join(' ')}), relÃ­quia <b>${S.has?'na mochila':'no museu'}</b><br>${S.msg||(S.shove?'Escolha a direÃ§Ã£o do empurrÃ£o.':S.aim?'Escolha a direÃ§Ã£o para usar '+TL[S.tl]+'.':S.has?'Leve a relÃ­quia atÃ© a saÃ­da ðŸšª.':'Pegue a relÃ­quia ðŸº.')}<small>Setas ou WASD movem. <kbd>EspaÃ§o</kbd> espera. <kbd>Q</kbd> troca de ferramenta e <kbd>E</kbd> usa (depois escolha a direÃ§Ã£o) e <kbd>F</kbd> empurra um guarda. Andar contra um guarda ataca com a katana: 2 de dano, golpe furtivo mata, pelas costas pesa mais. Quando um guarda prepara o golpe (âš”ï¸), saia da frente, ataque primeiro ou aperte <kbd>X</kbd> para defender e contra-atacar (golpes rÃ¡pidos nÃ£o avisam, o cÃ£o morde na hora e o capitÃ£o quebra a defesa). A barra amarela sobre o guarda Ã© a suspeiÃ§Ã£o: quando enche, ele reconhece vocÃª; ele sÃ³ vÃª Ã  frente, no cone vermelho. <kbd>V</kbd> mostra a IA. <kbd>R</kbd> reinicia o nÃ­vel. <kbd>1</kbd> a <kbd>9</kbd> e <kbd>0</kbd> (nÃ­vel 10) trocam de nÃ­vel. A zona vermelha Ã© o que os guardas enxergam agora. Pisar no vidro faz barulho, e os guardas prÃ³ximos vÃ£o investigar.</small>`;
+ $('ai').innerHTML=S.G.map(g=>`<div class="gd"><i style="background:${COL[g.st]}"></i>${TY[g.t].e} <b>${TY[g.t].nome}</b>: ${NAMES[g.st]}${dbg?`<small>Destino: ${tn(g)} (linha ${g.tgt[0]}, coluna ${g.tgt[1]}). Rota A*: ${Math.max(g.path.length-1,0)} passos, ${g.ex.length} nÃ³s explorados.</small>`:''}</div>`).join('')+(dbg?'<small>Avistou o jogador: PerseguiÃ§Ã£o. Perdeu de vista ou ouviu barulho: Busca. Chegou lÃ¡ sem achar ninguÃ©m: Patrulha. No mapa, a linha colorida Ã© a rota do A*, o cÃ­rculo Ã© o destino e a cor clara marca os nÃ³s explorados.</small>':'<small>Pressione <kbd>V</kbd> para ver estado, destino e rota de cada guarda.</small>');lab();
 }
 
 addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key.toLowerCase(),m={arrowup:0,w:0,arrowdown:1,s:1,arrowleft:2,a:2,arrowright:3,d:3}[k];
  if(m!==undefined){e.preventDefault();go(m)}
- else if(' vren1234ghmup'.includes(k)&&k.length==1||k=='enter'){e.preventDefault();act(k=='enter'?'n':k)}
+ else if(' vren1234567890ghmupqfx'.includes(k)&&k.length==1||k=='enter'){e.preventDefault();act(k=='enter'?'n':k)}
 });
 document.querySelector('aside').onclick=e=>{const b=e.target.closest('button');if(b){b.dataset.m?go(+b.dataset.m):act(b.dataset.k);b.blur()}};
 cv.onclick=()=>{if(S.over)act(S.over>0?'n':'r')};
+$('lvs').innerHTML=LV.map((l,i)=>`<option value=${i}>${i+1}. ${l.n}</option>`).join('');$('lvs').onchange=e=>{init(+e.target.value);e.target.blur()};
 $('it').oninput=e=>{IT=+e.target.value;draw()};$('it').onchange=e=>e.target.blur();
 init(0);
 </script>
